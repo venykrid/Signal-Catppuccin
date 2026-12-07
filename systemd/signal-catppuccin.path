@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch Signal Desktop Flatpak app.asar for updates
+Documentation=https://github.com/venykrid/signal-catppuccin
+
+[Path]
+PathChanged=/var/lib/flatpak/app/org.signal.Signal/current/active
+PathChanged=/var/lib/flatpak/app/org.signal.Signal/current/active/files/Signal/resources/app.asar
+Unit=signal-catppuccin.service
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,2037 @@
+/* ==========================================================================
+ * Signal Catppuccin — Official Latte / Mocha (Multi-Accent + Teal Hero)
+ * Author: venykrid | https://github.com/venykrid/signal-catppuccin
+ * Target: Signal Desktop 8.36.x (Axo Design System + Legacy Manifest CSS)
+ * Palette source: https://catppuccin.com/palette/
+ *
+ * Note on specificity & positioning:
+ *   1. `@import "custom.css";` is injected at the top of manifest.css, so
+ *      component rules below are scoped under `html body:is(.light-theme, .dark-theme)`
+ *      to reliably out-rank later rules in manifest.css and tailwind.css.
+ *   2. All popup/menu/picker animations use CSS individual `scale` & `translate`
+ *      properties (never `transform`) with `backwards` on enter so Popper.js /
+ *      Radix inline `transform: translate3d(...)` positioning is preserved.
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Official Catppuccin Latte & Mocha Palette + Motion Tokens
+ * -------------------------------------------------------------------------- */
+:root:root {
+  /* Motion & Shape Tokens */
+  --ctp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ctp-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ctp-dur-fast: 150ms;
+  --ctp-dur-med: 240ms;
+  --ctp-dur-slow: 320ms;
+  --default-animation-duration: 200ms;
+  --default-transition-timing-function: var(--ctp-ease);
+
+  /* Fallback light-dark() palette tokens */
+  --ctp-crust: light-dark(#dce0e8, #11111b);
+  --ctp-mantle: light-dark(#e6e9ef, #181825);
+  --ctp-base: light-dark(#eff1f5, #1e1e2e);
+  --ctp-surface0: light-dark(#ccd0da, #313244);
+  --ctp-surface1: light-dark(#bcc0cc, #45475a);
+  --ctp-surface2: light-dark(#acb0be, #585b70);
+
+  --ctp-overlay0: light-dark(#9ca0b0, #6c7086);
+  --ctp-overlay1: light-dark(#8c8fa1, #7f849c);
+  --ctp-overlay2: light-dark(#7c7f93, #9399b2);
+
+  --ctp-subtext0: light-dark(#6c6f85, #a6adc8);
+  --ctp-subtext1: light-dark(#5c5f77, #bac2de);
+  --ctp-text: light-dark(#4c4f69, #cdd6f4);
+
+  --ctp-rosewater: light-dark(#dc8a78, #f5e0dc);
+  --ctp-flamingo: light-dark(#dd7878, #f2cdcd);
+  --ctp-pink: light-dark(#ea76cb, #f5c2e7);
+  --ctp-mauve: light-dark(#8839ef, #cba6f7);
+  --ctp-red: light-dark(#d20f39, #f38ba8);
+  --ctp-maroon: light-dark(#e64553, #eba0ac);
+  --ctp-peach: light-dark(#fe640b, #fab387);
+  --ctp-yellow: light-dark(#df8e1d, #f9e2af);
+  --ctp-green: light-dark(#40a02b, #a6e3a1);
+  --ctp-teal: light-dark(#179299, #94e2d5);
+  --ctp-sky: light-dark(#04a5e5, #89dceb);
+  --ctp-sapphire: light-dark(#209fb5, #74c7ec);
+  --ctp-blue: light-dark(#1e66f5, #89b4fa);
+  --ctp-lavender: light-dark(#7287fd, #b4befe);
+}
+
+/* Explicit Latte tokens when Signal applies .light-theme on <body> */
+html body.light-theme {
+  color-scheme: light;
+
+  --ctp-crust: #dce0e8;
+  --ctp-mantle: #e6e9ef;
+  --ctp-base: #eff1f5;
+  --ctp-surface0: #ccd0da;
+  --ctp-surface1: #bcc0cc;
+  --ctp-surface2: #acb0be;
+
+  --ctp-overlay0: #9ca0b0;
+  --ctp-overlay1: #8c8fa1;
+  --ctp-overlay2: #7c7f93;
+
+  --ctp-subtext0: #6c6f85;
+  --ctp-subtext1: #5c5f77;
+  --ctp-text: #4c4f69;
+
+  --ctp-rosewater: #dc8a78;
+  --ctp-flamingo: #dd7878;
+  --ctp-pink: #ea76cb;
+  --ctp-mauve: #8839ef;
+  --ctp-red: #d20f39;
+  --ctp-maroon: #e64553;
+  --ctp-peach: #fe640b;
+  --ctp-yellow: #df8e1d;
+  --ctp-green: #40a02b;
+  --ctp-teal: #179299;
+  --ctp-sky: #04a5e5;
+  --ctp-sapphire: #209fb5;
+  --ctp-blue: #1e66f5;
+  --ctp-lavender: #7287fd;
+}
+
+/* Explicit Mocha tokens when Signal applies .dark-theme on <body> */
+html body.dark-theme {
+  color-scheme: dark;
+
+  --ctp-crust: #11111b;
+  --ctp-mantle: #181825;
+  --ctp-base: #1e1e2e;
+  --ctp-surface0: #313244;
+  --ctp-surface1: #45475a;
+  --ctp-surface2: #585b70;
+
+  --ctp-overlay0: #6c7086;
+  --ctp-overlay1: #7f849c;
+  --ctp-overlay2: #9399b2;
+
+  --ctp-subtext0: #a6adc8;
+  --ctp-subtext1: #bac2de;
+  --ctp-text: #cdd6f4;
+
+  --ctp-rosewater: #f5e0dc;
+  --ctp-flamingo: #f2cdcd;
+  --ctp-pink: #f5c2e7;
+  --ctp-mauve: #cba6f7;
+  --ctp-red: #f38ba8;
+  --ctp-maroon: #eba0ac;
+  --ctp-peach: #fab387;
+  --ctp-yellow: #f9e2af;
+  --ctp-green: #a6e3a1;
+  --ctp-teal: #94e2d5;
+  --ctp-sky: #89dceb;
+  --ctp-sapphire: #74c7ec;
+  --ctp-blue: #89b4fa;
+  --ctp-lavender: #b4befe;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Multi-Accent Semantic Tokens + Axo & Legacy Token Overrides
+ * -------------------------------------------------------------------------- */
+:root:root,
+html body.light-theme,
+html body.dark-theme {
+  /* Hero Accent: Teal */
+  --ctp-accent: var(--ctp-teal);
+  --ctp-accent-pressed: light-dark(#147f85, #a9eae0);
+  --ctp-accent-surface: light-dark(#179299, #1f6a68);
+  --ctp-accent-surface-pressed: light-dark(#137c82, #267c79);
+  --ctp-accent-tint: light-dark(rgb(23 146 153 / 0.14), rgb(148 226 213 / 0.16));
+  --ctp-accent-tint-pressed: light-dark(rgb(23 146 153 / 0.22), rgb(148 226 213 / 0.24));
+
+  /* Diverse Catppuccin Semantic Accent Tints */
+  --ctp-sapphire-tint: light-dark(rgb(32 159 181 / 0.14), rgb(116 199 236 / 0.16));
+  --ctp-lavender-tint: light-dark(rgb(114 135 253 / 0.14), rgb(180 190 254 / 0.16));
+  --ctp-lavender-tint-pressed: light-dark(rgb(114 135 253 / 0.22), rgb(180 190 254 / 0.24));
+  --ctp-mauve-tint: light-dark(rgb(136 57 239 / 0.13), rgb(203 166 247 / 0.16));
+  --ctp-mauve-tint-pressed: light-dark(rgb(136 57 239 / 0.22), rgb(203 166 247 / 0.25));
+  --ctp-pink-tint: light-dark(rgb(234 118 203 / 0.16), rgb(245 194 231 / 0.16));
+  --ctp-pink-tint-pressed: light-dark(rgb(234 118 203 / 0.24), rgb(245 194 231 / 0.24));
+  --ctp-peach-tint: light-dark(rgb(254 100 11 / 0.14), rgb(250 179 135 / 0.16));
+  --ctp-green-tint: light-dark(rgb(64 160 43 / 0.14), rgb(166 227 161 / 0.16));
+
+  /* Semantic Saturated Surfaces (for white oncolor labels) */
+  --ctp-affirmative-surface: light-dark(#328221, #2a6f42);
+  --ctp-affirmative-surface-pressed: light-dark(#296c1b, #32824e);
+  --ctp-safety-surface: light-dark(#c54f09, #9c5030);
+  --ctp-safety-surface-pressed: light-dark(#a84207, #ae5b38);
+  --ctp-destructive-surface: light-dark(#be0e34, #aa2a4a);
+  --ctp-destructive-surface-pressed: light-dark(#a10b2c, #bc3456);
+
+  /* Brand & Accent */
+  --axo-color-brand-primary: var(--ctp-accent);
+  --axo-color-label-accent: var(--ctp-accent);
+  --axo-color-label-accent-disabled: light-dark(rgb(23 146 153 / 0.35), rgb(148 226 213 / 0.35));
+  --axo-color-fill-accent: var(--ctp-accent-surface);
+  --axo-color-fill-accent-pressed: var(--ctp-accent-surface-pressed);
+  --axo-color-fill-accent-bright: light-dark(#62c7cc, #94e2d5);
+  --axo-color-fill-accent-bright-pressed: light-dark(#4db9bf, #7bd8c8);
+  --axo-color-fill-accent-tint: var(--ctp-accent-tint);
+  --axo-color-fill-accent-tint-pressed: var(--ctp-accent-tint-pressed);
+  --axo-color-border-selected: var(--ctp-lavender);
+  --axo-color-border-selected-oncolor: light-dark(#eff1f5, #cdd6f4);
+
+  /* Labels */
+  --axo-color-label-primary: var(--ctp-text);
+  --axo-color-label-secondary: var(--ctp-subtext0);
+  --axo-color-label-placeholder: var(--ctp-overlay1);
+  --axo-color-label-disabled: light-dark(rgb(76 79 105 / 0.38), rgb(205 214 244 / 0.32));
+  --axo-color-label-primary-oncolor: light-dark(#eff1f5, #eff1f5);
+  --axo-color-label-secondary-oncolor: light-dark(rgb(239 241 245 / 0.84), rgb(205 214 244 / 0.8));
+  --axo-color-label-disabled-oncolor: rgb(239 241 245 / 0.42);
+  --axo-color-label-primary-onbright: #1e1e2e;
+  --axo-color-label-disabled-onbright: rgb(30 30 46 / 0.4);
+  --axo-color-label-primary-inverted: light-dark(#eff1f5, #1e1e2e);
+  --axo-color-label-disabled-inverted: light-dark(rgb(239 241 245 / 0.38), rgb(30 30 46 / 0.38));
+
+  --axo-color-label-affirmative: var(--ctp-green);
+  --axo-color-label-affirmative-disabled: light-dark(rgb(64 160 43 / 0.35), rgb(166 227 161 / 0.35));
+  --axo-color-label-warning: light-dark(#9a610c, #f9e2af);
+  --axo-color-label-warning-disabled: light-dark(rgb(154 97 12 / 0.35), rgb(249 226 175 / 0.35));
+  --axo-color-label-safety: var(--ctp-peach);
+  --axo-color-label-destructive: var(--ctp-red);
+  --axo-color-label-destructive-disabled: light-dark(rgb(210 15 57 / 0.35), rgb(243 139 168 / 0.35));
+
+  /* Pure Official Catppuccin Surfaces */
+  --axo-color-surface-primary: var(--ctp-base);
+  --axo-color-surface-secondary: var(--ctp-mantle);
+  --axo-color-surface-tertiary: var(--ctp-crust);
+  --axo-color-surface-card: light-dark(#e6e9ef, #313244);
+  --axo-color-surface-message-incoming: light-dark(#dce0e8, #313244);
+  --axo-color-surface-message-outgoing: var(--ctp-accent-surface);
+
+  /* Materials (Translucent Catppuccin Base / Mantle / Surface layers) */
+  --axo-color-material-primary: light-dark(rgb(239 241 245 / 0.94), rgb(30 30 46 / 0.94));
+  --axo-color-material-secondary: light-dark(rgb(230 233 239 / 0.94), rgb(24 24 37 / 0.94));
+  --axo-color-material-tertiary: light-dark(rgb(230 233 239 / 0.96), rgb(49 50 68 / 0.95));
+  --axo-color-material-tertiary-pressed: light-dark(rgb(204 208 218 / 0.96), rgb(69 71 90 / 0.95));
+  --axo-color-material-quaternary: light-dark(rgb(204 208 218 / 0.96), rgb(69 71 90 / 0.95));
+  --axo-color-material-quaternary-pressed: light-dark(rgb(188 192 204 / 0.96), rgb(88 91 112 / 0.95));
+  --axo-color-material-dim-primary: light-dark(rgb(76 79 105 / 0.9), rgb(69 71 90 / 0.94));
+  --axo-color-material-dialog: light-dark(rgb(230 233 239 / 0.95), rgb(24 24 37 / 0.95));
+
+  /* Interactive Fills */
+  --axo-color-fill-primary: light-dark(rgb(124 127 147 / 0.12), rgb(147 153 178 / 0.12));
+  --axo-color-fill-primary-pressed: light-dark(rgb(124 127 147 / 0.2), rgb(147 153 178 / 0.2));
+  --axo-color-fill-secondary: light-dark(rgb(124 127 147 / 0.2), rgb(147 153 178 / 0.2));
+  --axo-color-fill-secondary-pressed: light-dark(rgb(124 127 147 / 0.28), rgb(147 153 178 / 0.28));
+  --axo-color-fill-tertiary: light-dark(rgb(124 127 147 / 0.28), rgb(147 153 178 / 0.28));
+  --axo-color-fill-tertiary-pressed: light-dark(rgb(124 127 147 / 0.36), rgb(147 153 178 / 0.36));
+  --axo-color-fill-control: light-dark(#eff1f5, rgb(69 71 90 / 0.72));
+  --axo-color-fill-control-pressed: light-dark(#dce0e8, rgb(88 91 112 / 0.8));
+  --axo-color-fill-inverted: var(--ctp-text);
+  --axo-color-fill-inverted-pressed: var(--ctp-subtext1);
+  --axo-color-fill-overlay: light-dark(rgb(17 17 27 / 0.3), rgb(17 17 27 / 0.6));
+
+  /* Message-Embedded Fills */
+  --axo-color-fill-onmessage-incoming-primary: light-dark(rgb(239 241 245 / 0.78), rgb(205 214 244 / 0.12));
+  --axo-color-fill-onmessage-incoming-primary-pressed: light-dark(rgb(239 241 245 / 0.6), rgb(205 214 244 / 0.18));
+  --axo-color-fill-onmessage-incoming-secondary: light-dark(rgb(239 241 245 / 0.62), rgb(205 214 244 / 0.08));
+  --axo-color-fill-onmessage-incoming-secondary-pressed: light-dark(rgb(239 241 245 / 0.48), rgb(205 214 244 / 0.14));
+  --axo-color-fill-onmessage-outgoing-primary: rgb(239 241 245 / 0.18);
+  --axo-color-fill-onmessage-outgoing-primary-pressed: rgb(239 241 245 / 0.26);
+  --axo-color-fill-onmessage-outgoing-secondary: rgb(239 241 245 / 0.68);
+  --axo-color-fill-onmessage-outgoing-secondary-pressed: rgb(239 241 245 / 0.78);
+
+  /* Semantic Fills */
+  --axo-color-fill-affirmative: var(--ctp-affirmative-surface);
+  --axo-color-fill-affirmative-pressed: var(--ctp-affirmative-surface-pressed);
+  --axo-color-fill-affirmative-bright: light-dark(#64c74e, #a6e3a1);
+  --axo-color-fill-affirmative-bright-pressed: light-dark(#52b83c, #92da8c);
+  --axo-color-fill-affirmative-tint: var(--ctp-green-tint);
+  --axo-color-fill-affirmative-tint-pressed: light-dark(rgb(64 160 43 / 0.2), rgb(166 227 161 / 0.24));
+
+  --axo-color-fill-warning-bright: light-dark(#ebb449, #f9e2af);
+  --axo-color-fill-warning-bright-pressed: light-dark(#dfa332, #f5d896);
+  --axo-color-fill-warning-tint: light-dark(rgb(223 142 29 / 0.16), rgb(249 226 175 / 0.16));
+  --axo-color-fill-warning-tint-pressed: light-dark(rgb(223 142 29 / 0.22), rgb(249 226 175 / 0.22));
+
+  --axo-color-fill-safety: var(--ctp-safety-surface);
+  --axo-color-fill-safety-pressed: var(--ctp-safety-surface-pressed);
+  --axo-color-fill-safety-tint: var(--ctp-peach-tint);
+  --axo-color-fill-safety-tint-pressed: light-dark(rgb(254 100 11 / 0.2), rgb(250 179 135 / 0.22));
+
+  --axo-color-fill-destructive: var(--ctp-destructive-surface);
+  --axo-color-fill-destructive-pressed: var(--ctp-destructive-surface-pressed);
+  --axo-color-fill-destructive-tint: light-dark(rgb(210 15 57 / 0.12), rgb(243 139 168 / 0.18));
+  --axo-color-fill-destructive-tint-pressed: light-dark(rgb(210 15 57 / 0.18), rgb(243 139 168 / 0.24));
+
+  /* Borders & Focus Rings */
+  --axo-color-border-primary: light-dark(rgb(76 79 105 / 0.14), rgb(147 153 178 / 0.18));
+  --axo-color-border-secondary: light-dark(rgb(76 79 105 / 0.24), rgb(147 153 178 / 0.28));
+  --axo-color-border-tertiary: light-dark(rgb(76 79 105 / 0.55), rgb(147 153 178 / 0.55));
+  --axo-color-border-focused-inner: var(--ctp-base);
+  --axo-color-border-focused-outer: var(--ctp-accent);
+  --axo-color-border-focused-inner-oncolor: var(--ctp-crust);
+  --axo-color-border-focused-outer-oncolor: light-dark(#eff1f5, #cdd6f4);
+  --axo-color-deprecated-border-error: var(--ctp-red);
+
+  /* Legacy Header / Pinned Messages / Official Badge / Signal Chat */
+  --axo-color-legacy-conversation-header-bg: var(--ctp-mantle);
+  --axo-color-legacy-signal-conversation-bg: var(--ctp-surface0);
+  --axo-color-legacy-official-chat-badge-bg: var(--ctp-sapphire-tint);
+  --axo-color-legacy-official-chat-badge-text: var(--ctp-sapphire);
+  --axo-color-legacy-signal-chat-message-bg: var(--ctp-surface1);
+
+  /* Shadows & Scrollbar */
+  --axo-shadow-color-outline: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.32));
+  --axo-shadow-color-highlight: light-dark(rgb(239 241 245 / 0.7), rgb(205 214 244 / 0.08));
+  --axo-shadow-color-elevation-1: light-dark(rgb(76 79 105 / 0.06), rgb(17 17 27 / 0.22));
+  --axo-shadow-color-elevation-2: light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  --axo-shadow-color-elevation-3: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.34));
+  --axo-shadow-color-elevation-4: light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.42));
+  --axo-shadow-color-elevation-5: light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.54));
+  --default-scrollbar-width: thin;
+  --default-scrollbar-track: transparent;
+  --default-scrollbar-thumb: light-dark(rgb(140 143 161 / 0.45), rgb(108 112 134 / 0.55));
+}
+
+/* Explicit light/dark incoming surface overrides */
+html body.light-theme {
+  --axo-color-surface-message-incoming: #dce0e8;
+}
+
+html body.dark-theme {
+  --axo-color-surface-message-incoming: #313244;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Base, Wallpaper Override, Selection & Custom Scrollbars
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) {
+  background-color: var(--ctp-base);
+  color: var(--ctp-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Override hardcoded Signal default chat wallpaper colors */
+html body:is(.light-theme, .dark-theme) .bg-\[\#F0F1F6\],
+html body:is(.light-theme, .dark-theme) .dark\:bg-\[\#343A4A\] {
+  background-color: var(--ctp-base);
+}
+
+html body:is(.light-theme, .dark-theme) .stroke-\[\#E3E4EA\],
+html body:is(.light-theme, .dark-theme) .dark\:stroke-\[\#262C3D\] {
+  stroke: var(--ctp-surface0);
+  opacity: 0.55;
+}
+
+::selection {
+  background: var(--ctp-accent-tint-pressed);
+  color: var(--ctp-text);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: light-dark(rgb(140 143 161 / 0.38), rgb(108 112 134 / 0.45));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ctp-accent);
+}
+
+/* Smooth scrolling only on static (non-virtualized, non-scroll-anchored) panes */
+html body:is(.light-theme, .dark-theme) .ConversationPanel__body,
+html body:is(.light-theme, .dark-theme) .Preferences__scroll-area,
+html body:is(.light-theme, .dark-theme) .module-Modal {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Floating Rounded Sidebar + Sliding Far-Left Rail (Mauve & Lavender Accents)
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .NavTabs__Container {
+  background-color: var(--ctp-base);
+}
+
+/* Far-left icon rail with smooth slide-in / slide-out collapse */
+html body:is(.light-theme, .dark-theme) .NavTabs {
+  display: flex;
+  width: 76px;
+  min-width: 0;
+  margin: 12px 0 12px 12px;
+  height: calc(100% - 24px);
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--axo-color-border-primary);
+  background: var(--ctp-crust);
+  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  opacity: 1;
+  transform: translateX(0);
+  overflow: hidden;
+  transition:
+    width 280ms var(--ctp-ease),
+    margin 280ms var(--ctp-ease),
+    padding 280ms var(--ctp-ease),
+    opacity 200ms var(--ctp-ease),
+    transform 280ms var(--ctp-ease),
+    border-color 200ms var(--ctp-ease),
+    box-shadow 220ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs.NavTabs--collapsed {
+  display: flex;
+  width: 0;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: translateX(-20px);
+  pointer-events: none;
+  box-shadow: none;
+}
+
+/* Floating chat-list sidebar with clean non-clipped shadow & breathing room */
+html body:is(.light-theme, .dark-theme) .NavSidebar {
+  margin: 12px 0 12px 12px;
+  height: calc(100% - 24px);
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--axo-color-border-primary);
+  background: var(--ctp-mantle);
+  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  transition: margin-inline-start 280ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs:not(.NavTabs--collapsed) + .NavSidebar {
+  margin-inline-start: 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs.NavTabs--collapsed + .NavSidebar {
+  margin-inline-start: 12px;
+}
+
+html body:is(.light-theme, .dark-theme) .NavSidebar__Content,
+html body:is(.light-theme, .dark-theme) .module-left-pane {
+  border-radius: 15px;
+  overflow: hidden;
+  background-color: transparent;
+}
+
+html body:is(.light-theme, .dark-theme) .NavSidebar__Header {
+  padding-top: 6px;
+}
+
+/* Sidebar titles in Catppuccin Lavender */
+html body:is(.light-theme, .dark-theme) .NavSidebar__HeaderTitle,
+html body:is(.light-theme, .dark-theme) .module-left-pane__header__contents__text {
+  color: var(--ctp-lavender);
+  letter-spacing: -0.015em;
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list {
+  padding-bottom: 14px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-left-pane__archive-helper-text {
+  color: var(--ctp-subtext0);
+  background-color: var(--ctp-surface0);
+  border-radius: 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-left-pane__footer {
+  background: linear-gradient(transparent, var(--ctp-mantle) 80%);
+}
+
+html body:is(.light-theme, .dark-theme) .LeftPaneSearchInput__in-conversation-pill {
+  background-color: var(--ctp-surface0);
+  color: var(--ctp-text);
+}
+
+/* Nav rail tabs with Mauve active pill & springy squish */
+html body:is(.light-theme, .dark-theme) .NavTabs__ItemButton {
+  border-radius: 12px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs__Item:hover .NavTabs__ItemButton {
+  background: var(--axo-color-fill-primary);
+  transform: translateY(-1px) scale(1.05);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs__Item:active .NavTabs__ItemButton {
+  transform: scale(0.91);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs__Item[aria-selected="true"] .NavTabs__ItemButton {
+  background: var(--ctp-mauve-tint-pressed);
+  color: var(--ctp-mauve);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(136 57 239 / 0.28), rgb(203 166 247 / 0.28));
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs__Item[aria-selected="true"] .NavTabs__ItemButton * {
+  color: var(--ctp-mauve);
+}
+
+html body:is(.light-theme, .dark-theme) .NavTabs__ItemUpdateBadge {
+  background: var(--ctp-red);
+  border-color: var(--ctp-crust);
+}
+
+/* Left-pane connectivity / update banner */
+html body:is(.light-theme, .dark-theme) .LeftPaneDialog {
+  background: var(--ctp-accent-surface);
+  color: var(--axo-color-label-primary-oncolor);
+  border-radius: 12px;
+}
+
+/* Conversation list items (Legacy + Axo) with Lavender active highlight */
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation {
+  border-radius: 12px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation:hover:not(:disabled, .module-conversation-list__item--contact-or-conversation--is-selected) {
+  --conversation-item-bg: var(--axo-color-fill-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation--is-selected {
+  --conversation-item-bg: var(--ctp-lavender-tint);
+  box-shadow: none;
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__content__header__name {
+  color: var(--ctp-text);
+  transition: color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme)
+  .module-conversation-list__item--contact-or-conversation--is-selected
+  .module-conversation-list__item--contact-or-conversation__content__header__name {
+  color: var(--ctp-lavender);
+  font-weight: 600;
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__content__header__date,
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__content__message__text,
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__content__message__text__message-request {
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__checkbox,
+html body:is(.light-theme, .dark-theme) input[type="checkbox"] {
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__checkbox {
+  background: var(--ctp-surface0);
+  border-color: var(--ctp-surface2);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__checkbox:checked {
+  background: var(--ctp-accent-surface);
+  border-color: var(--ctp-accent);
+  transform: scale(1.06);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--archive-button {
+  color: var(--ctp-subtext0);
+  border-radius: 12px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--archive-button:hover {
+  background-color: var(--axo-color-fill-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-conversation-list__item--archive-button:active {
+  transform: scale(0.985);
+}
+
+/* Axo chat list items */
+html body:is(.light-theme, .dark-theme) .axo-chat-item-inner {
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item[aria-selected="true"] .axo-chat-item-inner,
+html body:is(.light-theme, .dark-theme) .axo-chat-item[data-selected="true"] .axo-chat-item-inner {
+  --axo-chat-item-bg: var(--ctp-lavender-tint);
+  border-color: transparent;
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item[aria-selected="true"] .axo-chat-item-label,
+html body:is(.light-theme, .dark-theme) .axo-chat-item[data-selected="true"] .axo-chat-item-label,
+html body:is(.light-theme, .dark-theme) .axo-chat-item[aria-selected="true"] .axo-chat-item-label-icon,
+html body:is(.light-theme, .dark-theme) .axo-chat-item[data-selected="true"] .axo-chat-item-label-icon {
+  color: var(--ctp-lavender);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item[data-pressed] .axo-chat-item-inner,
+html body:is(.light-theme, .dark-theme) .axo-chat-item:active .axo-chat-item-inner {
+  transform: scale(0.985);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item:not(.axo-chat-item-compact) .axo-chat-item-label {
+  color: var(--ctp-text);
+  transition: color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item:not(.axo-chat-item-compact) .axo-chat-item-timestamp,
+html body:is(.light-theme, .dark-theme) .axo-chat-item:not(.axo-chat-item-compact) .axo-chat-item-description {
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item-avatar,
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header__avatar {
+  transition: transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-chat-item:hover .axo-chat-item-avatar,
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable:hover .module-ConversationHeader__header__avatar {
+  transform: scale(1.06);
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Floating Chat Header (Sapphire Title, Peach Pinned Bar), Timeline & Bubbles
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .Inbox__conversation-stack,
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open {
+  background-color: var(--ctp-base);
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationPanel {
+  background: var(--ctp-base);
+  animation: ctp-chat-enter var(--ctp-dur-med) var(--ctp-ease) backwards;
+}
+
+/* Floating translucent top bar for chat header + separate floating pinned messages card */
+html body:is(.light-theme, .dark-theme) .ConversationView__header {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  z-index: 4;
+  margin: 12px 14px 0 14px;
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  animation: ctp-fade-in var(--ctp-dur-med) var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__header > div {
+  gap: 8px;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__header .module-ConversationHeader {
+  pointer-events: auto;
+  height: auto;
+  min-height: 58px;
+  padding: 6px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--axo-color-border-primary);
+  background: color-mix(in oklab, var(--ctp-mantle) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.09), rgb(17 17 27 / 0.32));
+}
+
+/* Pinned messages as its own frosted floating rounded card below the chat title */
+html body:is(.light-theme, .dark-theme) .ConversationView__header section {
+  pointer-events: auto;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--ctp-peach) 28%, var(--axo-color-border-primary));
+  background: color-mix(in oklab, var(--ctp-mantle) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+}
+
+/* Timeline clearance & scroll padding (no smooth scroll on scroll-anchored timeline) */
+html body:is(.light-theme, .dark-theme) .module-timeline__messages__container {
+  scroll-padding-top: 90px;
+  scroll-padding-bottom: 92px;
+  overscroll-behavior: contain;
+}
+
+html body:is(.light-theme, .dark-theme) .module-timeline__messages {
+  padding-top: 86px;
+  padding-bottom: 86px;
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationPanel:has(.ConversationView__header section) .module-timeline__messages {
+  padding-top: 152px;
+}
+
+/* Secondary slide-over panel headers */
+html body:is(.light-theme, .dark-theme) .ConversationPanel__header {
+  margin: 12px 12px 6px 12px;
+  width: calc(100% - 24px);
+  height: auto;
+  min-height: 58px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: var(--ctp-mantle);
+  border: 1px solid var(--axo-color-border-primary);
+  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable {
+  border-radius: 10px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable:hover {
+  background: var(--axo-color-fill-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable:active {
+  transform: scale(0.985);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable:focus-visible {
+  color: var(--ctp-sapphire);
+}
+
+/* Larger, clearer person / group chat title in Sapphire with badge breathing room */
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header__info__title {
+  color: var(--ctp-sapphire);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  gap: 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header__info__title__in-contacts-icon {
+  margin-inline-start: 4px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header__info__subtitle {
+  color: var(--ctp-subtext0);
+  font-size: 13px;
+}
+
+/* Message rows, group author names, and action buttons (rock-steady on menu open!) */
+html body:is(.light-theme, .dark-theme) .module-message {
+  transition: background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) :where(.module-message__author) {
+  color: var(--ctp-sapphire);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__author_with_sticker {
+  color: var(--ctp-sapphire);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__buttons {
+  scale: 0.94;
+  transition:
+    opacity 180ms var(--ctp-ease),
+    scale 200ms var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message:hover .module-message__buttons,
+html body:is(.light-theme, .dark-theme) .module-message:is(:focus-visible, :focus-within, :has(:focus-visible)) .module-message__buttons,
+html body:is(.light-theme, .dark-theme) .module-message__buttons:has([data-axo-dropdownmenu-state="open"], [aria-expanded="true"]) {
+  opacity: 1;
+  scale: 1;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__buttons button,
+html body:is(.light-theme, .dark-theme) .FunButton,
+html body:is(.light-theme, .dark-theme) .CallingButton__icon {
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .FunButton {
+  border-radius: 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__buttons button:hover,
+html body:is(.light-theme, .dark-theme) .FunButton:hover {
+  transform: scale(1.1);
+  color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .CallingButton__icon:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 12px var(--ctp-green-tint);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__buttons button:active,
+html body:is(.light-theme, .dark-theme) .FunButton:active,
+html body:is(.light-theme, .dark-theme) .CallingButton__icon:active {
+  transform: scale(0.9);
+}
+
+/* Message bubbles: smooth incoming/outgoing entrance + exact light/dark colors */
+html body:is(.light-theme, .dark-theme) .module-message__container {
+  border-radius: 18px;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container:not(
+    .module-message__container--sticker-like,
+    .module-message__container--emoji,
+    .module-message__container--deleted-for-everyone
+  ) {
+  box-shadow: 0 1px 3px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.24));
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--sticker-like,
+html body:is(.light-theme, .dark-theme) .module-message__container--emoji {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__attachment-container,
+html body:is(.light-theme, .dark-theme) .module-image--with-background {
+  background-color: var(--ctp-crust);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container:not(
+    .module-message__container--sticker-like,
+    .module-message__container--emoji
+  ):has(
+    .module-message__attachment-container,
+    .module-image-grid:not(.module-image-grid--with-sticker),
+    .module-image
+  ) {
+  box-shadow:
+    0 10px 26px light-dark(rgb(76 79 105 / 0.16), rgb(17 17 27 / 0.52)),
+    0 2px 8px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.36));
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container:not(
+    .module-message__container--sticker-like,
+    .module-message__container--emoji
+  ):has(
+    .module-message__attachment-container,
+    .module-image-grid:not(.module-image-grid--with-sticker),
+    .module-image
+  ):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 14px 32px light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.6)),
+    0 4px 10px light-dark(rgb(76 79 105 / 0.12), rgb(17 17 27 / 0.42));
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--incoming {
+  animation: ctp-msg-in-left 240ms var(--ctp-ease-spring) backwards;
+}
+
+html body.light-theme .module-message__container--incoming {
+  background: #dce0e8;
+  color: #4c4f69;
+  border: 1px solid rgb(76 79 105 / 0.1);
+}
+
+html body.dark-theme .module-message__container--incoming {
+  background: #313244;
+  color: #cdd6f4;
+  border: 1px solid rgb(147 153 178 / 0.12);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--outgoing {
+  background: var(--module-message__container-bg, var(--axo-color-surface-message-outgoing));
+  background-attachment: fixed;
+  color: var(--axo-color-label-primary-oncolor);
+  animation: ctp-msg-in-right 240ms var(--ctp-ease-spring) backwards;
+}
+
+/* Scoped message text colors so incoming never inherits outgoing white text */
+html body:is(.light-theme, .dark-theme) .module-message__container--outgoing .module-message__text,
+html body:is(.light-theme, .dark-theme) .module-message__container--outgoing .module-message__text a {
+  color: var(--axo-color-label-primary-oncolor);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--incoming .module-message__text,
+html body:is(.light-theme, .dark-theme) .module-message__text--incoming {
+  color: var(--ctp-text);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--incoming .module-message__text a,
+html body:is(.light-theme, .dark-theme) .module-message__text--incoming a {
+  color: var(--ctp-sapphire);
+  text-decoration-color: var(--ctp-sapphire);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--incoming .module-message__quote-story-reaction-header {
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--outgoing .module-message__quote-story-reaction-header {
+  color: var(--axo-color-label-secondary-oncolor);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__container--deleted-for-everyone {
+  color: var(--ctp-subtext0);
+  border-color: var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__text--delete-for-everyone {
+  color: var(--ctp-subtext0);
+}
+
+/* Quoted replies & link previews */
+html body:is(.light-theme, .dark-theme) .module-quote {
+  border-radius: 10px 10px 6px 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-quote--incoming .module-quote__primary,
+html body:is(.light-theme, .dark-theme) .module-quote--compose .module-quote__primary {
+  border-inline-start-color: var(--ctp-sapphire);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__link-preview__content {
+  background-color: var(--ctp-mantle);
+  border-top: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__link-preview__title,
+html body:is(.light-theme, .dark-theme) .module-message__link-preview__description {
+  color: var(--ctp-text);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__link-preview__footer {
+  color: var(--ctp-subtext0);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Reactions (Spacious Pills + Pink Accent), Popper-Safe Picker & Emoji Picker
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .module-message__reactions {
+  height: auto;
+  min-height: 24px;
+  gap: 5px;
+  padding-block: 1px;
+  align-items: center;
+  overflow: visible;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction {
+  height: 24px;
+  min-height: 24px;
+  min-width: 30px;
+  padding: 1px 6px;
+  gap: 3px;
+  border-width: 1px;
+  box-sizing: border-box;
+  border-color: var(--ctp-surface1);
+  background: var(--ctp-mantle);
+  animation: ctp-reaction-burst 340ms var(--ctp-ease-spring) backwards;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction--with-count {
+  min-width: 42px;
+  padding: 1px 7px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction:hover {
+  transform: translateY(-2px) scale(1.1);
+  box-shadow: 0 4px 12px var(--ctp-pink-tint-pressed);
+  border-color: var(--ctp-pink);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction:active {
+  transform: scale(0.88);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction--is-me {
+  background: var(--ctp-pink-tint-pressed);
+  border-color: var(--ctp-pink);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction__count {
+  color: var(--ctp-subtext1);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction__count--is-me {
+  color: var(--ctp-pink);
+  font-weight: 700;
+}
+
+/* Reaction viewer popover */
+html body:is(.light-theme, .dark-theme) .module-reaction-viewer {
+  background: var(--ctp-mantle);
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px var(--axo-shadow-color-elevation-4);
+  animation: ctp-pop-in 200ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .module-reaction-viewer__header__button {
+  border-radius: 10px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-reaction-viewer__header__button--selected {
+  background: var(--ctp-pink-tint-pressed);
+  color: var(--ctp-pink);
+}
+
+/* Quick reaction pill: uses `scale` + `translate` only so Popper inline `transform` stays anchored at the message */
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker {
+  background: color-mix(in oklab, var(--ctp-mantle) 93%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ctp-pink) 28%, var(--ctp-surface1));
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    0 12px 32px var(--axo-shadow-color-elevation-4),
+    0 0 0 1px var(--axo-shadow-color-highlight) inset;
+  animation: ctp-picker-bloom 240ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button {
+  animation: ctp-reaction-wave 320ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(1) { animation-delay: 0ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(2) { animation-delay: 24ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(3) { animation-delay: 48ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(4) { animation-delay: 72ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(5) { animation-delay: 96ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(6) { animation-delay: 120ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(7) { animation-delay: 144ms; }
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button:nth-of-type(8) { animation-delay: 168ms; }
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button {
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button--emoji:hover {
+  transform: translateY(-9px) scale(1.26) rotate(-4deg);
+  background: var(--ctp-pink-tint);
+  box-shadow: 0 6px 14px var(--ctp-pink-tint-pressed);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button:active {
+  transform: scale(0.86);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button--selected {
+  background: var(--ctp-pink-tint-pressed);
+  box-shadow: inset 0 0 0 1.5px var(--ctp-pink);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button--more {
+  background: var(--ctp-surface0);
+}
+
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button--more:hover,
+html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker__button--more:focus-visible {
+  background: var(--ctp-mauve-tint-pressed);
+  transform: rotate(90deg) scale(1.08);
+}
+
+/* Full Emoji / Sticker / GIF Picker (Mauve & Lavender glassmorphic flare) */
+html body:is(.light-theme, .dark-theme) .FunPopover__Dialog,
+html body:is(.light-theme, .dark-theme) .FunGrid__HeaderPopoverDialog,
+html body:is(.light-theme, .dark-theme) .FunPanelEmojis__CellPopoverDialog {
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--ctp-mantle) 94%, transparent);
+  backdrop-filter: blur(20px) saturate(1.35);
+  border: 1px solid color-mix(in oklab, var(--ctp-mauve) 26%, var(--ctp-surface1));
+  box-shadow:
+    0 18px 44px var(--axo-shadow-color-elevation-5),
+    inset 0 1px 0 var(--axo-shadow-color-highlight);
+  animation: ctp-popover-bloom 230ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .FunPanel {
+  background: transparent;
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__Scroller::before,
+html body:is(.light-theme, .dark-theme) .FunSubNav__ScrollerMask--Left {
+  background: linear-gradient(to right, var(--ctp-mantle) 20%, transparent);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__Scroller::after,
+html body:is(.light-theme, .dark-theme) .FunSubNav__ScrollerMask--Right {
+  background: linear-gradient(to left, var(--ctp-mantle) 20%, transparent);
+}
+
+html body:is(.light-theme, .dark-theme) .FunItem__Button {
+  border-radius: 12px;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .FunItem__Button:hover,
+html body:is(.light-theme, .dark-theme) .FunItem__Button:focus-visible {
+  background: var(--ctp-mauve-tint);
+  transform: scale(1.2) translateY(-2px);
+  box-shadow: 0 4px 12px var(--ctp-mauve-tint-pressed);
+}
+
+html body:is(.light-theme, .dark-theme) .FunItem__Button:active {
+  transform: scale(0.88);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__Button,
+html body:is(.light-theme, .dark-theme) .FunSubNav__ListBoxItem__Button,
+html body:is(.light-theme, .dark-theme) .FunGrid__HeaderButton,
+html body:is(.light-theme, .dark-theme) .FunPanelEmojis__CustomizePreferredReactionsButton {
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__Button:hover,
+html body:is(.light-theme, .dark-theme) .FunSubNav__ListBoxItem:hover .FunSubNav__ListBoxItem__Button,
+html body:is(.light-theme, .dark-theme) .FunGrid__HeaderButton:hover,
+html body:is(.light-theme, .dark-theme) .FunPanelEmojis__CustomizePreferredReactionsButton:hover {
+  background: var(--axo-color-fill-primary);
+  transform: translateY(-1px) scale(1.08);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__Button:active,
+html body:is(.light-theme, .dark-theme) .FunSubNav__ListBoxItem:active .FunSubNav__ListBoxItem__Button {
+  transform: scale(0.9);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__ListBoxItem__ButtonIndicator {
+  background: var(--ctp-mauve-tint-pressed);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(136 57 239 / 0.3), rgb(203 166 247 / 0.28));
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .FunSubNav__ListBoxItem[data-selected="true"] .FunSubNav__Icon {
+  background-color: var(--ctp-mauve);
+}
+
+/* Timeline banners, floating spinner, scroll-down FAB */
+html body:is(.light-theme, .dark-theme) .TimelineFloatingHeader {
+  top: 84px;
+  transition:
+    opacity 220ms var(--ctp-ease),
+    transform 220ms var(--ctp-ease),
+    top 220ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationPanel:has(.ConversationView__header section) .TimelineFloatingHeader {
+  top: 148px;
+}
+
+html body:is(.light-theme, .dark-theme) .TimelineFloatingHeader--visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+html body:is(.light-theme, .dark-theme) .TimelineFloatingHeader--hidden {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+}
+
+html body:is(.light-theme, .dark-theme) .TimelineFloatingHeader__spinner-container {
+  background: var(--axo-color-material-dialog);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .module-TimelineWarning {
+  color: var(--ctp-subtext1);
+  background: var(--ctp-mantle);
+  border-color: var(--ctp-peach-tint);
+}
+
+html body:is(.light-theme, .dark-theme) .module-TimelineWarning__text__link {
+  color: var(--ctp-peach);
+}
+
+html body:is(.light-theme, .dark-theme) .module-timeline__scrolldown-buttons {
+  bottom: 88px;
+  inset-inline-end: 18px;
+}
+
+html body:is(.light-theme, .dark-theme) .ScrollDownButton__badge {
+  background-color: var(--ctp-accent-surface);
+  color: var(--axo-color-label-primary-oncolor);
+}
+
+html body:is(.light-theme, .dark-theme) .ScrollDownButton {
+  background-color: var(--ctp-mantle);
+  color: var(--ctp-text);
+  border: 1px solid var(--axo-color-border-primary);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px var(--axo-shadow-color-elevation-3);
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ScrollDownButton:hover {
+  transform: translateY(-2px) scale(1.08);
+  background-color: var(--ctp-surface0);
+  border-color: var(--ctp-accent);
+  box-shadow: 0 6px 18px var(--axo-shadow-color-elevation-4);
+}
+
+html body:is(.light-theme, .dark-theme) .ScrollDownButton:active {
+  transform: scale(0.9);
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Image Lightbox & Media Viewer Animations
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .Lightbox__container {
+  background-color: color-mix(in oklab, var(--ctp-crust) 88%, transparent);
+  backdrop-filter: blur(20px);
+  animation: ctp-lightbox-backdrop 300ms cubic-bezier(0.25, 0.1, 0.25, 1) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__object--container,
+html body:is(.light-theme, .dark-theme) .Lightbox__zoomable-container {
+  animation: ctp-lightbox-media 320ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__object {
+  border-radius: 12px;
+  box-shadow: 0 20px 56px rgb(17 17 27 / 0.55);
+  transition:
+    scale 260ms var(--ctp-ease),
+    transform 260ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__header,
+html body:is(.light-theme, .dark-theme) .Lightbox__footer {
+  animation: ctp-fade-in 260ms var(--ctp-ease) 60ms backwards;
+  transition:
+    opacity 220ms var(--ctp-ease),
+    translate 220ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__container--zoom .Lightbox__header {
+  translate: 0 -10px;
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__container--zoom .Lightbox__footer {
+  translate: 0 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__button {
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    opacity var(--ctp-dur-fast) var(--ctp-ease),
+    background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__button:hover {
+  transform: scale(1.12);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__button:active {
+  transform: scale(0.9);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__thumbnail {
+  border-radius: 8px;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .Lightbox__thumbnail:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 0 0 2px var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .FunLightbox__Backdrop {
+  backdrop-filter: blur(12px);
+  transition: opacity 260ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .FunLightbox__Dialog {
+  transition:
+    opacity 280ms var(--ctp-ease),
+    transform 280ms var(--ctp-ease-spring);
+}
+
+/* --------------------------------------------------------------------------
+ * 8. Floating Translucent Chat Composer Pill & Search Inputs
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  z-index: 4;
+  padding: 0 14px 12px 14px;
+  pointer-events: none;
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .CompositionArea {
+  pointer-events: auto;
+  border-radius: 22px;
+  border: 1px solid var(--axo-color-border-primary);
+  background: color-mix(in oklab, var(--ctp-mantle) 76%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: 0 4px 18px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.34));
+  padding-block: 8px;
+}
+
+html body:is(.light-theme, .dark-theme) .CompositionArea__toggle-large {
+  background-color: color-mix(in oklab, var(--ctp-mantle) 82%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+html body:is(.light-theme, .dark-theme) .CompositionArea--sms-only:not(.module-composition-area--pending) {
+  border-top: none;
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__input {
+  background: color-mix(in oklab, var(--ctp-surface0) 70%, transparent);
+  color: var(--ctp-text);
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 20px;
+  transition:
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease),
+    background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__input:focus-within {
+  border-color: var(--ctp-accent);
+  box-shadow: 0 0 0 3px var(--ctp-accent-tint);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__input .ql-blank::before {
+  color: var(--ctp-overlay1);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__at-mention,
+html body:is(.light-theme, .dark-theme) .MessageBody__at-mention--incoming {
+  background-color: var(--ctp-sapphire-tint);
+  color: var(--ctp-sapphire);
+  border-radius: 6px;
+}
+
+/* Keyboard `:` emoji & `@` mention autocomplete suggestions + format menu */
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions {
+  background: color-mix(in oklab, var(--ctp-mantle) 93%, transparent);
+  backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid color-mix(in oklab, var(--ctp-mauve) 24%, var(--axo-color-border-primary));
+  border-radius: 14px;
+  box-shadow: 0 12px 32px var(--axo-shadow-color-elevation-4);
+  padding-block: 4px;
+  animation: ctp-slide-up 180ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__row {
+  color: var(--ctp-subtext1);
+  border-radius: 8px;
+  margin: 2px 6px;
+  padding-inline: 10px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__title {
+  color: var(--ctp-text);
+  font-weight: 500;
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__row--selected,
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__row:hover {
+  background: var(--ctp-mauve-tint-pressed);
+  color: var(--ctp-text);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__row--selected .module-composition-input__suggestions__row__short-name,
+html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions__row:hover .module-composition-input__suggestions__row__short-name {
+  color: var(--ctp-mauve);
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__format-menu {
+  background: color-mix(in oklab, var(--ctp-mantle) 94%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-composition-input__format-menu__item:hover {
+  background-color: var(--ctp-accent-tint);
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .quote-wrapper,
+html body:is(.light-theme, .dark-theme) div.CompositionInput__link-preview {
+  pointer-events: auto;
+  margin-inline: 0;
+  background: color-mix(in oklab, var(--ctp-mantle) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 14px;
+  animation: ctp-slide-up 200ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .axo-field-container {
+  transition:
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease),
+    background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-field-container:focus-within {
+  box-shadow: 0 0 0 2px var(--ctp-accent-tint-pressed);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-field-action,
+html body:is(.light-theme, .dark-theme) .axo-field-clear,
+html body:is(.light-theme, .dark-theme) .module-SearchInput__cancel {
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    opacity var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-field-action:hover,
+html body:is(.light-theme, .dark-theme) .axo-field-clear:hover,
+html body:is(.light-theme, .dark-theme) .module-SearchInput__cancel:hover {
+  transform: scale(1.1);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-field-action:active,
+html body:is(.light-theme, .dark-theme) .axo-field-clear:active,
+html body:is(.light-theme, .dark-theme) .module-SearchInput__cancel:active {
+  transform: scale(0.9);
+}
+
+/* --------------------------------------------------------------------------
+ * 9. Modals, Menus (with Enter+Exit), Switches, Tabs, Buttons & Preferences
+ * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .module-modal-host__overlay {
+  background: var(--axo-color-fill-overlay);
+  backdrop-filter: blur(4px);
+  animation: ctp-fade-in var(--ctp-dur-fast) var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .module-Modal {
+  background: var(--ctp-mantle);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 16px;
+  box-shadow: 0 18px 42px var(--axo-shadow-color-elevation-5);
+  animation: ctp-modal-in var(--ctp-dur-med) var(--ctp-ease) backwards;
+}
+
+/* Axo hamburger / dropdown / select menus: `scale` + `translate` preserves Radix positioning */
+html body:is(.light-theme, .dark-theme) .axo-menu-content,
+html body:is(.light-theme, .dark-theme) .axo-select-content {
+  background-color: var(--axo-color-material-dialog);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--axo-color-border-primary);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popper-transform-origin, top center));
+  --ctp-menu-dx: 0px;
+  --ctp-menu-dy: -6px;
+}
+
+html body:is(.light-theme, .dark-theme) :is(.axo-menu-content, .axo-select-content)[data-side="bottom"] {
+  --ctp-menu-dx: 0px;
+  --ctp-menu-dy: -6px;
+}
+
+html body:is(.light-theme, .dark-theme) :is(.axo-menu-content, .axo-select-content)[data-side="top"] {
+  --ctp-menu-dx: 0px;
+  --ctp-menu-dy: 6px;
+}
+
+html body:is(.light-theme, .dark-theme) :is(.axo-menu-content, .axo-select-content)[data-side="left"] {
+  --ctp-menu-dx: 6px;
+  --ctp-menu-dy: 0px;
+}
+
+html body:is(.light-theme, .dark-theme) :is(.axo-menu-content, .axo-select-content)[data-side="right"] {
+  --ctp-menu-dx: -6px;
+  --ctp-menu-dy: 0px;
+}
+
+html body:is(.light-theme, .dark-theme) .axo-menu-content[data-state="open"],
+html body:is(.light-theme, .dark-theme) .axo-select-content[data-state="open"] {
+  animation: ctp-pop-in 200ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .axo-menu-content[data-state="closed"],
+html body:is(.light-theme, .dark-theme) .axo-select-content[data-state="closed"] {
+  animation: ctp-pop-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+html body:is(.light-theme, .dark-theme) .axo-menu-item,
+html body:is(.light-theme, .dark-theme) .axo-select-item,
+html body:is(.light-theme, .dark-theme) .axo-item-root {
+  border-radius: 8px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-menu-item:active,
+html body:is(.light-theme, .dark-theme) .axo-select-item:active,
+html body:is(.light-theme, .dark-theme) .axo-item-root:active {
+  transform: scale(0.975);
+}
+
+/* Switches & toggles smooth back-and-forth transitions */
+html body:is(.light-theme, .dark-theme) [role="switch"],
+html body:is(.light-theme, .dark-theme) [role="switch"] > * {
+  transition:
+    background-color 220ms var(--ctp-ease),
+    border-color 220ms var(--ctp-ease),
+    transform 240ms var(--ctp-ease-spring),
+    translate 240ms var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .Tabs__tab,
+html body:is(.light-theme, .dark-theme) .FunTabs__Tab {
+  transition:
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .Tabs__tab:active,
+html body:is(.light-theme, .dark-theme) .FunTabs__Tab:active {
+  transform: scale(0.95);
+}
+
+html body:is(.light-theme, .dark-theme) .module-tooltip {
+  --tooltip-text-color: var(--ctp-text);
+  --tooltip-background-color: var(--ctp-surface0);
+  transition:
+    opacity 160ms var(--ctp-ease),
+    transform 160ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .module-tooltip--dark-theme,
+html body.dark-theme .module-tooltip {
+  --tooltip-text-color: var(--ctp-text);
+  --tooltip-background-color: var(--ctp-surface0);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-button,
+html body:is(.light-theme, .dark-theme) .module-Button {
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease),
+    opacity var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-button:hover:not(:disabled, [aria-disabled="true"]),
+html body:is(.light-theme, .dark-theme) .module-Button:hover:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(1.03);
+}
+
+html body:is(.light-theme, .dark-theme) .axo-button:active:not(:disabled, [aria-disabled="true"]),
+html body:is(.light-theme, .dark-theme) .module-Button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.93);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences {
+  background: var(--ctp-base);
+  animation: ctp-settings-in 260ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane {
+  animation: ctp-chat-enter 220ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-animate {
+  animation: ctp-settings-page-in 240ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__scroll-area button,
+html body:is(.light-theme, .dark-theme) .Preferences__page-selector button {
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__scroll-area button:active,
+html body:is(.light-theme, .dark-theme) .Preferences__page-selector button:active {
+  transform: scale(0.98);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__control--clickable,
+html body:is(.light-theme, .dark-theme) .Preferences__ChatFolders__ChatSelection__ItemContent {
+  border-radius: 10px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__control--clickable:active,
+html body:is(.light-theme, .dark-theme) .Preferences__ChatFolders__ChatSelection__ItemContent:active {
+  transform: scale(0.985);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__profile-chip {
+  border-radius: 12px;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__profile-chip:active {
+  transform: scale(0.98);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__profile-chip--selected {
+  background: var(--ctp-lavender-tint);
+}
+
+/* Settings theme info note card */
+html body:is(.light-theme, .dark-theme) .ctp-settings-note {
+  margin: 14px 6px 10px 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ctp-mantle);
+  border: 1px solid color-mix(in oklab, var(--ctp-teal) 26%, var(--axo-color-border-primary));
+  box-shadow: 0 2px 8px light-dark(rgb(76 79 105 / 0.06), rgb(17 17 27 / 0.24));
+  animation: ctp-slide-up 260ms var(--ctp-ease-spring) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--ctp-teal), var(--ctp-mauve));
+  flex-shrink: 0;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ctp-text);
+  letter-spacing: -0.01em;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__tag {
+  margin-inline-start: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--ctp-accent-tint);
+  color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--axo-color-border-primary);
+  font-size: 11.5px;
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ctp-sapphire);
+  text-decoration: none;
+  font-weight: 600;
+  transition: color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__link:hover {
+  color: var(--ctp-accent);
+  text-decoration: underline;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__ext-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  opacity: 0.85;
+  transition:
+    transform var(--ctp-dur-fast) var(--ctp-ease),
+    opacity var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-note__link:hover .ctp-settings-note__ext-icon {
+  transform: translate(1px, -1px);
+  opacity: 1;
+}
+
+html body:is(.light-theme, .dark-theme) .DonationAmountPicker__PresetButton,
+html body:is(.light-theme, .dark-theme) .DonationForm .DonationForm__CurrencySelect.module-Select {
+  background-color: var(--ctp-surface0);
+  border-color: var(--axo-color-border-primary);
+}
+
+/* Native Chat Color Picker: Catppuccin Presets Section */
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-inline: 4px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ctp-lavender);
+  letter-spacing: -0.01em;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--ctp-mauve-tint);
+  color: var(--ctp-mauve);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__grid {
+  align-items: center;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, 52px);
+  justify-content: center;
+  padding-bottom: 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__swatch {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  background: var(--ctp-swatch-bg);
+  background-clip: content-box;
+  border: 4px solid transparent;
+  border-radius: 52px;
+  cursor: pointer;
+  height: 52px;
+  width: 52px;
+  padding: 2px;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__swatch:hover {
+  transform: scale(1.1);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__swatch:active {
+  transform: scale(0.92);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__swatch:focus-visible {
+  outline: none;
+  border-color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-chat-presets__swatch--selected {
+  border-color: var(--ctp-text);
+}
+
+html body:is(.light-theme, .dark-theme) .ChatColorPicker__bubble.ctp-preset-hidden {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 10. Keyframes (Individual scale/translate for Popper safety) & Reduced Motion
+ * -------------------------------------------------------------------------- */
+@keyframes ctp-chat-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.994;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-msg-in-left {
+  from {
+    opacity: 0;
+    translate: -10px 6px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-msg-in-right {
+  from {
+    opacity: 0;
+    translate: 10px 6px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-lightbox-backdrop {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    background-color: color-mix(in oklab, var(--ctp-crust) 88%, transparent);
+    backdrop-filter: blur(20px);
+  }
+}
+
+@keyframes ctp-settings-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.985;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-settings-page-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.992;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-lightbox-media {
+  from {
+    opacity: 0;
+    scale: 0.88;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-slide-up {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ctp-modal-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+    scale: 0.975;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes ctp-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: var(--ctp-menu-dx, 0px) var(--ctp-menu-dy, -6px);
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-pop-out {
+  from {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    scale: 0.88;
+    translate: var(--ctp-menu-dx, 0px) var(--ctp-menu-dy, -6px);
+  }
+}
+
+@keyframes ctp-picker-bloom {
+  from {
+    opacity: 0;
+    scale: 0.86;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-popover-bloom {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-reaction-burst {
+  0% {
+    opacity: 0;
+    scale: 0.45;
+    rotate: -10deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.14;
+    rotate: 3deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes ctp-reaction-wave {
+  0% {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.6;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 -2px;
+    scale: 1.06;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
