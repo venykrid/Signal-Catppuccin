@@ -1,9 +1,10 @@
 # Signal Catppuccin (Latte / Mocha — Teal)
+![Application screenshot](screenshot.png)
 
-> Warning:
+> [!WARNING]
 > This was largely vibecoded. It works well for me, but use it at your own risk. I may or may not continue to maintain this work. The good news is, Signal's UI hasn't changed much and your agent could probably easily convert this over to work with a new update. 
 > This app is also not affiliated with the Signal Foundation or Catppuccin and is provided exclusively as a 3rd party project with no warranty from either Signal nor myself. I, nor Signal, am responsible for damages that might be caused by the installation of this plugin nor any privacy risks it could possibly bring. 
-> This app is only tested to work with the Flatpak version of Signal on Fedora 45. It should work on any flatpak 
+> This app is only tested to work with the Flatpak version of Signal on Fedora 45.
 
 System-synced **Catppuccin Latte** (light) and **Catppuccin Mocha** (dark) theme with a multi-accent palette, frosted floating bars, and modernized animations for **Signal Desktop (Flatpak `org.signal.Signal`)**, plus an automatic `systemd` re-injection setup that survives `flatpak update`.
 
