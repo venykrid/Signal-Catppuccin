@@ -274,7 +274,7 @@ html body.dark-theme {
   --axo-color-legacy-signal-conversation-bg: var(--ctp-surface0);
   --axo-color-legacy-official-chat-badge-bg: var(--ctp-sapphire-tint);
   --axo-color-legacy-official-chat-badge-text: var(--ctp-sapphire);
-  --axo-color-legacy-signal-chat-message-bg: var(--ctp-surface1);
+  --axo-color-legacy-signal-chat-message-bg: light-dark(#535f9e, #45475a);
 
   /* Shadows & Scrollbar */
   --axo-shadow-color-outline: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.32));
@@ -378,6 +378,8 @@ html body:is(.light-theme, .dark-theme) .NavTabs {
     padding 280ms var(--ctp-ease),
     opacity 200ms var(--ctp-ease),
     transform 280ms var(--ctp-ease),
+    background-color 300ms var(--ctp-ease),
+    backdrop-filter 300ms var(--ctp-ease),
     border-color 200ms var(--ctp-ease),
     box-shadow 220ms var(--ctp-ease);
 }
@@ -404,7 +406,10 @@ html body:is(.light-theme, .dark-theme) .NavSidebar {
   border: 1px solid var(--axo-color-border-primary);
   background: var(--ctp-mantle);
   box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
-  transition: margin-inline-start 280ms var(--ctp-ease);
+  transition:
+    margin-inline-start 280ms var(--ctp-ease),
+    background-color 300ms var(--ctp-ease),
+    backdrop-filter 300ms var(--ctp-ease);
 }
 
 html body:is(.light-theme, .dark-theme) .NavTabs:not(.NavTabs--collapsed) + .NavSidebar {
@@ -493,11 +498,11 @@ html body:is(.light-theme, .dark-theme) .LeftPaneDialog {
   border-radius: 12px;
 }
 
-/* Conversation list items (Legacy + Axo) with Lavender active highlight */
+/* Conversation list items (Legacy + Axo): neutral gray pill fade + Lavender active label */
 html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation {
   border-radius: 12px;
   transition:
-    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    background-color 340ms var(--ctp-ease),
     transform var(--ctp-dur-med) var(--ctp-ease-spring),
     box-shadow var(--ctp-dur-fast) var(--ctp-ease);
 }
@@ -511,13 +516,13 @@ html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact
 }
 
 html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation--is-selected {
-  --conversation-item-bg: var(--ctp-lavender-tint);
+  --conversation-item-bg: light-dark(rgb(124 127 147 / 0.17), rgb(147 153 178 / 0.18));
   box-shadow: none;
 }
 
 html body:is(.light-theme, .dark-theme) .module-conversation-list__item--contact-or-conversation__content__header__name {
   color: var(--ctp-text);
-  transition: color var(--ctp-dur-fast) var(--ctp-ease);
+  transition: color 300ms var(--ctp-ease);
 }
 
 html body:is(.light-theme, .dark-theme)
@@ -569,16 +574,20 @@ html body:is(.light-theme, .dark-theme) .module-conversation-list__item--archive
 }
 
 /* Axo chat list items */
+html body:is(.light-theme, .dark-theme) .axo-chat-item {
+  --axo-chat-item-bg: transparent;
+}
+
 html body:is(.light-theme, .dark-theme) .axo-chat-item-inner {
   transition:
-    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    background-color 340ms var(--ctp-ease),
     border-color var(--ctp-dur-fast) var(--ctp-ease),
     transform var(--ctp-dur-med) var(--ctp-ease-spring);
 }
 
 html body:is(.light-theme, .dark-theme) .axo-chat-item[aria-selected="true"] .axo-chat-item-inner,
 html body:is(.light-theme, .dark-theme) .axo-chat-item[data-selected="true"] .axo-chat-item-inner {
-  --axo-chat-item-bg: var(--ctp-lavender-tint);
+  --axo-chat-item-bg: light-dark(rgb(124 127 147 / 0.17), rgb(147 153 178 / 0.18));
   border-color: transparent;
 }
 
@@ -596,7 +605,7 @@ html body:is(.light-theme, .dark-theme) .axo-chat-item:active .axo-chat-item-inn
 
 html body:is(.light-theme, .dark-theme) .axo-chat-item:not(.axo-chat-item-compact) .axo-chat-item-label {
   color: var(--ctp-text);
-  transition: color var(--ctp-dur-fast) var(--ctp-ease);
+  transition: color 300ms var(--ctp-ease);
 }
 
 html body:is(.light-theme, .dark-theme) .axo-chat-item:not(.axo-chat-item-compact) .axo-chat-item-timestamp,
@@ -624,7 +633,11 @@ html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open {
 
 html body:is(.light-theme, .dark-theme) .ConversationPanel {
   background: var(--ctp-base);
-  animation: ctp-chat-enter var(--ctp-dur-med) var(--ctp-ease) backwards;
+}
+
+/* Fade only the scrolling timeline on chat switch so header & composer stay pinned and gradients stay fixed */
+html body:is(.light-theme, .dark-theme) .ConversationView__timeline {
+  animation: ctp-fade-in 200ms var(--ctp-ease) backwards;
 }
 
 /* Floating translucent top bar for chat header + separate floating pinned messages card */
@@ -639,13 +652,13 @@ html body:is(.light-theme, .dark-theme) .ConversationView__header {
   border: none;
   box-shadow: none;
   overflow: visible;
-  animation: ctp-fade-in var(--ctp-dur-med) var(--ctp-ease) backwards;
 }
 
 html body:is(.light-theme, .dark-theme) .ConversationView__header > div {
   gap: 8px;
   box-shadow: none;
   pointer-events: none;
+  container-type: normal;
 }
 
 html body:is(.light-theme, .dark-theme) .ConversationView__header .module-ConversationHeader {
@@ -655,9 +668,15 @@ html body:is(.light-theme, .dark-theme) .ConversationView__header .module-Conver
   padding: 6px 10px;
   border-radius: 18px;
   border: 1px solid var(--axo-color-border-primary);
-  background: color-mix(in oklab, var(--ctp-mantle) 74%, transparent);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: color-mix(in oklab, var(--ctp-mantle) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.09), rgb(17 17 27 / 0.32));
+}
+
+/* Animate only inner header contents on chat switch so the frosted pill stays anchored */
+html body:is(.light-theme, .dark-theme) .ConversationView__header .module-ConversationHeader > * {
+  animation: ctp-header-content-in 200ms var(--ctp-ease) backwards;
 }
 
 /* Pinned messages as its own frosted floating rounded card below the chat title */
@@ -665,8 +684,9 @@ html body:is(.light-theme, .dark-theme) .ConversationView__header section {
   pointer-events: auto;
   border-radius: 14px;
   border: 1px solid color-mix(in oklab, var(--ctp-peach) 28%, var(--axo-color-border-primary));
-  background: color-mix(in oklab, var(--ctp-mantle) 74%, transparent);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: color-mix(in oklab, var(--ctp-mantle) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
 }
 
@@ -797,6 +817,7 @@ html body:is(.light-theme, .dark-theme) .CallingButton__icon:active {
 
 /* Message bubbles: smooth incoming/outgoing entrance + exact light/dark colors */
 html body:is(.light-theme, .dark-theme) .module-message__container {
+  position: relative;
   border-radius: 18px;
   transition:
     transform var(--ctp-dur-med) var(--ctp-ease-spring),
@@ -844,7 +865,6 @@ html body:is(.light-theme, .dark-theme) .module-message__container:not(
     .module-image-grid:not(.module-image-grid--with-sticker),
     .module-image
   ):hover {
-  transform: translateY(-1px);
   box-shadow:
     0 14px 32px light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.6)),
     0 4px 10px light-dark(rgb(76 79 105 / 0.12), rgb(17 17 27 / 0.42));
@@ -1013,6 +1033,7 @@ html body:is(.light-theme, .dark-theme) .module-reaction-viewer__header__button-
 
 /* Quick reaction pill: uses `scale` + `translate` only so Popper inline `transform` stays anchored at the message */
 html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker {
+  opacity: 1;
   background: color-mix(in oklab, var(--ctp-mantle) 93%, transparent);
   border: 1px solid color-mix(in oklab, var(--ctp-pink) 28%, var(--ctp-surface1));
   backdrop-filter: blur(18px) saturate(1.3);
@@ -1023,6 +1044,7 @@ html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker {
 }
 
 html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button {
+  opacity: 1;
   animation: ctp-reaction-wave 320ms var(--ctp-ease-spring) backwards;
 }
 
@@ -1314,8 +1336,9 @@ html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .Com
   pointer-events: auto;
   border-radius: 22px;
   border: 1px solid var(--axo-color-border-primary);
-  background: color-mix(in oklab, var(--ctp-mantle) 76%, transparent);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: color-mix(in oklab, var(--ctp-mantle) 60%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: 0 4px 18px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.34));
   padding-block: 8px;
 }
@@ -1338,6 +1361,10 @@ html body:is(.light-theme, .dark-theme) .module-composition-input__input {
     border-color var(--ctp-dur-fast) var(--ctp-ease),
     box-shadow var(--ctp-dur-fast) var(--ctp-ease),
     background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .module-composition-input__input {
+  background: color-mix(in oklab, var(--ctp-surface0) 36%, transparent);
 }
 
 html body:is(.light-theme, .dark-theme) .module-composition-input__input:focus-within {
@@ -1811,6 +1838,548 @@ html body:is(.light-theme, .dark-theme) .ChatColorPicker__bubble.ctp-preset-hidd
 }
 
 /* --------------------------------------------------------------------------
+ * 9b. Full-Window Catppuccin Chat Backgrounds (Stretches Behind Blurred Sidebar)
+ * -------------------------------------------------------------------------- */
+html body.light-theme,
+html body.light-theme[data-ctp-bg-intensity="medium"],
+html body.light-theme [data-ctp-bg-intensity="medium"] {
+  --ctp-bg-ink: var(--ctp-overlay0);
+  --ctp-bg-pattern-opacity: 0.28;
+  --ctp-bg-aurora-opacity: 0.36;
+  --ctp-bg-photo-opacity: 0.34;
+}
+
+html body.dark-theme,
+html body.dark-theme[data-ctp-bg-intensity="medium"],
+html body.dark-theme [data-ctp-bg-intensity="medium"] {
+  --ctp-bg-ink: var(--ctp-surface2);
+  --ctp-bg-pattern-opacity: 0.28;
+  --ctp-bg-aurora-opacity: 0.38;
+  --ctp-bg-photo-opacity: 0.3;
+}
+
+html body.light-theme[data-ctp-bg-intensity="subtle"],
+html body.light-theme [data-ctp-bg-intensity="subtle"] {
+  --ctp-bg-pattern-opacity: 0.14;
+  --ctp-bg-aurora-opacity: 0.2;
+  --ctp-bg-photo-opacity: 0.16;
+}
+
+html body.dark-theme[data-ctp-bg-intensity="subtle"],
+html body.dark-theme [data-ctp-bg-intensity="subtle"] {
+  --ctp-bg-pattern-opacity: 0.14;
+  --ctp-bg-aurora-opacity: 0.22;
+  --ctp-bg-photo-opacity: 0.14;
+}
+
+html body.light-theme[data-ctp-bg-intensity="bold"],
+html body.light-theme [data-ctp-bg-intensity="bold"] {
+  --ctp-bg-pattern-opacity: 0.48;
+  --ctp-bg-aurora-opacity: 0.58;
+  --ctp-bg-photo-opacity: 0.54;
+}
+
+html body.dark-theme[data-ctp-bg-intensity="bold"],
+html body.dark-theme [data-ctp-bg-intensity="bold"] {
+  --ctp-bg-pattern-opacity: 0.46;
+  --ctp-bg-aurora-opacity: 0.6;
+  --ctp-bg-photo-opacity: 0.48;
+}
+
+/* Startup Welcome Screen: frosted card box + active theme note + 501(c)(3) bubble */
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open {
+  padding: 24px 24px 78px 24px;
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open .Inbox__padding {
+  display: none;
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open :is(
+    .module-splash-screen__logo,
+    .Inbox__welcome,
+    .Inbox__whatsnew,
+    .ctp-welcome-note
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-welcome-card-bg {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(392px, calc(100% - 48px));
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 24px;
+  border: 1px solid var(--axo-color-border-primary);
+  background: color-mix(in oklab, var(--ctp-mantle) 72%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+  box-shadow: 0 12px 36px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.38));
+  animation: ctp-modal-in 260ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open .module-splash-screen__logo {
+  background-color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open .Inbox__welcome {
+  color: var(--ctp-text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-block: 16px 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open .Inbox__whatsnew {
+  color: var(--ctp-subtext0);
+  font-size: 13px;
+  max-width: 320px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-welcome-note {
+  margin-top: 16px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  max-width: 336px;
+  background: color-mix(in oklab, var(--ctp-surface0) 54%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ctp-teal) 26%, var(--axo-color-border-primary));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-welcome-note__row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ctp-text);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-welcome-note__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open > .absolute.bottom-0 {
+  position: absolute !important;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 48px);
+  z-index: 1;
+  padding: 8px 18px !important;
+  border-radius: 9999px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ctp-subtext1);
+  background: color-mix(in oklab, var(--ctp-mantle) 72%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--axo-color-border-primary);
+  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.3));
+  animation: ctp-slide-up 280ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--ctp-base);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-canvas__layer,
+html body:is(.light-theme, .dark-theme) .ctp-bg-preview-layer__item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: ctp-fade-in 340ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-canvas__layer--exiting,
+html body:is(.light-theme, .dark-theme) .ctp-bg-preview-layer__item--exiting {
+  animation: ctp-fade-out 340ms var(--ctp-ease) forwards;
+}
+
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .NavTabs {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in oklab, var(--ctp-crust) 68%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+}
+
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .NavSidebar {
+  position: relative;
+  z-index: 2;
+  background: color-mix(in oklab, var(--ctp-mantle) 66%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.45);
+  backdrop-filter: blur(22px) saturate(1.45);
+}
+
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .module-left-pane__footer {
+  background: transparent;
+}
+
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .Inbox__conversation-stack,
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .Inbox__no-conversation-open {
+  position: relative;
+  z-index: 1;
+  background-color: transparent;
+}
+
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel {
+  background: transparent;
+}
+
+/* Keep slide-over detail panels and Settings opaque & legible */
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel__overlay,
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel:has(> .ConversationPanel__header),
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .Preferences {
+  background: var(--ctp-base);
+}
+
+/* Hide Signal's hardcoded official-chat wave SVG when full-window background is active */
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel > .bg-\[\#F0F1F6\] {
+  display: none !important;
+}
+
+/* Shared pattern / aurora / photo layers (used in full-window canvas, preview box, and thumbs) */
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: var(--ctp-bg-pattern-opacity, 0.28);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--waves,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--topo,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--cats .ctp-cat-ink,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--stars .ctp-star-line {
+  stroke: var(--ctp-bg-ink);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--cats .ctp-cat-dot,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--dots .ctp-dot-base,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--dots .ctp-dot-accent,
+html body:is(.light-theme, .dark-theme) .ctp-bg-svg--stars .ctp-star-accent {
+  fill: var(--ctp-bg-ink);
+  stroke: var(--ctp-bg-ink);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-aurora {
+  width: 100%;
+  height: 100%;
+  opacity: var(--ctp-bg-aurora-opacity, 0.36);
+  background:
+    radial-gradient(62% 54% at 18% 22%, light-dark(rgb(124 127 147 / 0.22), rgb(147 153 178 / 0.16)), transparent 70%),
+    radial-gradient(56% 52% at 84% 20%, light-dark(rgb(140 143 161 / 0.2), rgb(127 132 156 / 0.16)), transparent 70%),
+    radial-gradient(58% 54% at 74% 84%, light-dark(rgb(23 146 153 / 0.12), rgb(148 226 213 / 0.1)), transparent 72%),
+    radial-gradient(52% 48% at 24% 82%, light-dark(rgb(114 135 253 / 0.1), rgb(180 190 254 / 0.09)), transparent 70%),
+    linear-gradient(135deg, color-mix(in oklab, var(--ctp-base) 96%, var(--ctp-surface1) 4%), var(--ctp-mantle));
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-photo {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: var(--ctp-bg-photo-opacity, 0.4);
+}
+
+/* Native Chat Color Preview box background overlay */
+html body:is(.light-theme, .dark-theme) .ctp-bg-preview-host {
+  position: relative !important;
+  overflow: hidden !important;
+  background-color: var(--ctp-base) !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-preview-host > :not(.ctp-bg-preview-layer) {
+  position: relative;
+  z-index: 1;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-preview-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Chat Background Picker section under Chat Color */
+html body:is(.light-theme, .dark-theme) .ctp-bg-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-inline: 4px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ctp-teal);
+  letter-spacing: -0.01em;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-section__badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--ctp-sapphire-tint);
+  color: var(--ctp-sapphire);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-section__badge--override {
+  background: var(--ctp-accent-tint);
+  color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-section__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1.5px solid var(--axo-color-border-primary);
+  background: var(--ctp-mantle);
+  cursor: pointer;
+  transition:
+    transform var(--ctp-dur-med) var(--ctp-ease-spring),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    box-shadow var(--ctp-dur-fast) var(--ctp-ease),
+    background-color var(--ctp-dur-fast) var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile:hover {
+  transform: scale(1.03);
+  border-color: var(--axo-color-border-secondary);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile:active {
+  transform: scale(0.96);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile:focus-visible {
+  outline: none;
+  border-color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile--selected {
+  border-color: var(--ctp-accent);
+  background: color-mix(in oklab, var(--ctp-mantle) 84%, var(--ctp-accent) 16%);
+  box-shadow: 0 0 0 2px var(--ctp-accent-tint-pressed);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile__thumb {
+  position: relative;
+  width: 100%;
+  height: 54px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ctp-base);
+  border: 1px solid var(--axo-color-border-primary);
+  --ctp-bg-pattern-opacity: 0.72;
+  --ctp-bg-aurora-opacity: 0.78;
+  --ctp-bg-photo-opacity: 0.8;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 16px;
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile__label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ctp-subtext1);
+  line-height: 1.2;
+  text-align: center;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-tile--selected .ctp-bg-tile__label {
+  color: var(--ctp-accent);
+  font-weight: 600;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--ctp-surface0);
+  border: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity__btn {
+  border: none;
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ctp-subtext1);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity__btn:hover:not(:disabled) {
+  color: var(--ctp-text);
+  background: var(--axo-color-fill-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity__btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-intensity__btn--selected {
+  background: var(--ctp-accent-tint-pressed);
+  color: var(--ctp-accent);
+  font-weight: 600;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-action-btn {
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 9px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ctp-text);
+  background: var(--ctp-surface0);
+  cursor: pointer;
+  transition:
+    background-color var(--ctp-dur-fast) var(--ctp-ease),
+    border-color var(--ctp-dur-fast) var(--ctp-ease),
+    transform var(--ctp-dur-med) var(--ctp-ease-spring);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-action-btn:hover {
+  background: var(--ctp-surface1);
+  border-color: var(--ctp-accent);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-action-btn:active {
+  transform: scale(0.95);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-action-btn--danger {
+  color: var(--ctp-red);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-action-btn--danger:hover {
+  border-color: var(--ctp-red);
+  background: var(--axo-color-fill-destructive-tint);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-status {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--ctp-subtext0);
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-bg-status:empty {
+  display: none;
+}
+
+/* Exit-ghost animations for unmounting menus, pickers & lightbox */
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .ctp-menu-exit {
+  animation: ctp-pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .ctp-picker-exit,
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-picker-exit {
+  animation: ctp-pop-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .module-ReactionPickerPicker__button {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99998 !important;
+  animation: ctp-lightbox-backdrop-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Lightbox__object--container,
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Lightbox__zoomable-container {
+  animation: ctp-lightbox-media-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Lightbox__header,
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Lightbox__footer {
+  animation: ctp-fade-out 160ms ease-out forwards !important;
+}
+
+/* --------------------------------------------------------------------------
  * 10. Keyframes (Individual scale/translate for Popper safety) & Reduced Motion
  * -------------------------------------------------------------------------- */
 @keyframes ctp-chat-enter {
@@ -1826,29 +2395,40 @@ html body:is(.light-theme, .dark-theme) .ChatColorPicker__bubble.ctp-preset-hidd
   }
 }
 
-@keyframes ctp-msg-in-left {
+@keyframes ctp-header-content-in {
   from {
     opacity: 0;
-    translate: -10px 6px;
-    scale: 0.96;
+    translate: 0 4px;
   }
   to {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
+  }
+}
+
+@keyframes ctp-msg-in-left {
+  from {
+    opacity: 0;
+    top: 6px;
+    inset-inline-start: -8px;
+  }
+  to {
+    opacity: 1;
+    top: 0;
+    inset-inline-start: 0;
   }
 }
 
 @keyframes ctp-msg-in-right {
   from {
     opacity: 0;
-    translate: 10px 6px;
-    scale: 0.96;
+    top: 6px;
+    inset-inline-start: 8px;
   }
   to {
     opacity: 1;
-    translate: 0 0;
-    scale: 1;
+    top: 0;
+    inset-inline-start: 0;
   }
 }
 
@@ -1860,6 +2440,39 @@ html body:is(.light-theme, .dark-theme) .ChatColorPicker__bubble.ctp-preset-hidd
   to {
     background-color: color-mix(in oklab, var(--ctp-crust) 88%, transparent);
     backdrop-filter: blur(20px);
+  }
+}
+
+@keyframes ctp-lightbox-backdrop-out {
+  from {
+    background-color: color-mix(in oklab, var(--ctp-crust) 88%, transparent);
+    backdrop-filter: blur(20px);
+  }
+  to {
+    background-color: transparent;
+    backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes ctp-lightbox-media-out {
+  from {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    scale: 0.9;
+    translate: 0 12px;
+  }
+}
+
+@keyframes ctp-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
