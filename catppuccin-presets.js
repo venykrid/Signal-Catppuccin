@@ -341,6 +341,7 @@
         patternUnits: 'userSpaceOnUse',
         patternTransform: isThumb ? 'scale(0.42) rotate(-45)' : 'rotate(-45)',
       });
+      if (!isThumb) pat.dataset.ctpBaseTransform = 'rotate(-45)';
       [
         [0, 0],
         [100, 67.5],
@@ -361,7 +362,11 @@
         height: '260',
         patternUnits: 'userSpaceOnUse',
       });
-      if (isThumb) pat.setAttribute('patternTransform', 'scale(0.36)');
+      if (isThumb) {
+        pat.setAttribute('patternTransform', 'scale(0.36)');
+      } else {
+        pat.dataset.ctpBaseTransform = '';
+      }
 
       const strokeAttrs = {
         class: 'ctp-cat-ink',
@@ -515,7 +520,11 @@
         height: '240',
         patternUnits: 'userSpaceOnUse',
       });
-      if (isThumb) pat.setAttribute('patternTransform', 'scale(0.42)');
+      if (isThumb) {
+        pat.setAttribute('patternTransform', 'scale(0.42)');
+      } else {
+        pat.dataset.ctpBaseTransform = '';
+      }
       const g = svgEl('g', { fill: 'none', 'stroke-width': '1.35', 'stroke-linecap': 'round' });
       [
         'M0 52 C44 26 88 76 136 52 C180 30 212 68 240 52',
@@ -541,7 +550,11 @@
         height: '28',
         patternUnits: 'userSpaceOnUse',
       });
-      if (isThumb) pat.setAttribute('patternTransform', 'scale(0.65)');
+      if (isThumb) {
+        pat.setAttribute('patternTransform', 'scale(0.65)');
+      } else {
+        pat.dataset.ctpBaseTransform = '';
+      }
       pat.append(
         svgEl('circle', { class: 'ctp-dot-base', cx: '7', cy: '7', r: '1.35', 'fill-opacity': '0.55' }),
         svgEl('circle', { class: 'ctp-dot-accent', cx: '21', cy: '21', r: '1.15', 'fill-opacity': '0.42' })
@@ -559,7 +572,11 @@
       height: '240',
       patternUnits: 'userSpaceOnUse',
     });
-    if (isThumb) pat.setAttribute('patternTransform', 'scale(0.42)');
+    if (isThumb) {
+      pat.setAttribute('patternTransform', 'scale(0.42)');
+    } else {
+      pat.dataset.ctpBaseTransform = '';
+    }
     pat.append(
       svgEl('path', {
         class: 'ctp-star-line',
@@ -703,6 +720,7 @@
     bgCanvasGen += 1;
     const content = createBgLayer(resolved.preset, resolved.customImage, `app-${bgCanvasGen}`, false);
     crossfadeLayer(canvas, 'ctp-bg-canvas__layer', 'ctp-bg-canvas__layer--exiting', content, resolved.intensity);
+    syncBgParallaxFromActiveScroller();
   }
 
   function readAndCompressImage(file) {
@@ -1235,25 +1253,562 @@
     scrollAreaEl.appendChild(card);
   }
 
-  let lastSettingsKey = null;
+  /* ------------------------------------------------------------------------
+   * Slow Parallax Background Pattern Scrolling
+   * ------------------------------------------------------------------------ */
+  const BG_PARALLAX_RATE = 0.22;
+  const observedParallaxScrollers = typeof WeakSet === 'function' ? new WeakSet() : null;
+  let parallaxOffsetY = 0;
+  let parallaxRafPending = false;
+
+  function applyBgParallax(offsetY) {
+    const pat = document.querySelector(
+      '.ctp-bg-canvas > .ctp-bg-canvas__layer:not(.ctp-bg-canvas__layer--exiting) pattern'
+    );
+    if (!pat) return;
+    const y = prefersReducedMotion() ? 0 : offsetY;
+    const base = pat.dataset.ctpBaseTransform || '';
+    const nextTransform =
+      Math.abs(y) < 0.01
+        ? base
+        : base
+          ? `translate(0 ${y.toFixed(2)}) ${base}`
+          : `translate(0 ${y.toFixed(2)})`;
+    if (nextTransform) {
+      if (pat.getAttribute('patternTransform') !== nextTransform) {
+        pat.setAttribute('patternTransform', nextTransform);
+      }
+    } else if (pat.hasAttribute('patternTransform')) {
+      pat.removeAttribute('patternTransform');
+    }
+  }
+
+  function scheduleBgParallax(offsetY) {
+    parallaxOffsetY = offsetY;
+    if (parallaxRafPending) return;
+    parallaxRafPending = true;
+    const raf =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame
+        : (fn) => setTimeout(fn, 16);
+    raf(() => {
+      parallaxRafPending = false;
+      applyBgParallax(parallaxOffsetY);
+    });
+  }
+
+  function isSettingsScroller(scroller) {
+    return (
+      scroller.classList.contains('Preferences__page') ||
+      Boolean(
+        scroller.matches?.('[data-axo-scroll-area-viewport]') &&
+          scroller.closest?.('.Preferences')
+      )
+    );
+  }
+
+  function computeScrollerParallaxY(scroller) {
+    if (scroller.classList.contains('module-timeline__messages__container')) {
+      const scrollBottom = Math.max(
+        0,
+        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+      );
+      return scrollBottom * BG_PARALLAX_RATE;
+    }
+    if (isSettingsScroller(scroller)) {
+      return -scroller.scrollTop * BG_PARALLAX_RATE;
+    }
+    return 0;
+  }
+
+  function syncBgParallaxFromActiveScroller() {
+    if (prefersReducedMotion()) {
+      applyBgParallax(0);
+      return;
+    }
+    const prefsPage =
+      document.querySelector('.Preferences__page') ||
+      document.querySelector('.Preferences > :not(.NavSidebar) [data-axo-scroll-area-viewport]');
+    if (prefsPage && prefsPage.offsetParent !== null) {
+      parallaxOffsetY = computeScrollerParallaxY(prefsPage);
+      applyBgParallax(parallaxOffsetY);
+      return;
+    }
+    const timelineScroller = document.querySelector(
+      '.Inbox__conversation-stack .module-timeline__messages__container'
+    );
+    if (timelineScroller) {
+      parallaxOffsetY = computeScrollerParallaxY(timelineScroller);
+      applyBgParallax(parallaxOffsetY);
+    } else {
+      parallaxOffsetY = 0;
+      applyBgParallax(0);
+    }
+  }
+
+  function syncBgParallaxScrollers() {
+    if (!observedParallaxScrollers) return;
+    document
+      .querySelectorAll(
+        '.module-timeline__messages__container, .Preferences__page, .Preferences > :not(.NavSidebar) [data-axo-scroll-area-viewport]'
+      )
+      .forEach((scroller) => {
+        if (observedParallaxScrollers.has(scroller)) return;
+        observedParallaxScrollers.add(scroller);
+        scroller.addEventListener(
+          'scroll',
+          () => {
+            if (prefersReducedMotion()) return;
+            scheduleBgParallax(computeScrollerParallaxY(scroller));
+          },
+          { passive: true }
+        );
+      });
+    syncBgParallaxFromActiveScroller();
+  }
+
+  /* ------------------------------------------------------------------------
+   * Dynamic Composer / Reply Height Clearance + Typing Indicator Auto-Scroll
+   * ------------------------------------------------------------------------ */
+  const scrollerTrackers = typeof WeakMap === 'function' ? new WeakMap() : null;
+  const observedComposers = typeof WeakSet === 'function' ? new WeakSet() : null;
+  const composerHeights = typeof WeakMap === 'function' ? new WeakMap() : null;
+  const observedTypingWrappers = typeof WeakSet === 'function' ? new WeakSet() : null;
+
+  function ensureScrollerTracker(scroller) {
+    if (!scrollerTrackers) {
+      return { nearBottom: true, lastScrollTs: 0 };
+    }
+    let tracker = scrollerTrackers.get(scroller);
+    if (tracker) return tracker;
+
+    const initialDist = Math.max(
+      0,
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+    );
+    tracker = {
+      nearBottom: initialDist <= 110,
+      lastScrollTs: 0,
+    };
+    scrollerTrackers.set(scroller, tracker);
+
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        const dist = Math.max(
+          0,
+          scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+        );
+        tracker.nearBottom = dist <= 72;
+        tracker.lastScrollTs = Date.now();
+      },
+      { passive: true }
+    );
+    return tracker;
+  }
+
+  function snapTimelineToBottom(scroller, extraThreshold = 0) {
+    if (!scroller || !scroller.isConnected) return;
+    const tracker = ensureScrollerTracker(scroller);
+    const dist = Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight);
+    if (tracker.nearBottom || dist <= 96 + extraThreshold) {
+      scroller.scrollTop = scroller.scrollHeight;
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          if (scroller.isConnected) {
+            scroller.scrollTop = scroller.scrollHeight;
+          }
+        });
+      }
+    }
+  }
+
+  function updateComposerHeight(compArea) {
+    const panel =
+      compArea.closest('.ConversationPanel') || compArea.closest('.ConversationView__pane');
+    if (!panel) return;
+    const height = Math.ceil(compArea.getBoundingClientRect().height);
+    if (height <= 0) return;
+
+    const prevHeight = composerHeights ? composerHeights.get(compArea) : undefined;
+    panel.style.setProperty('--ctp-composer-height', `${height}px`);
+    if (composerHeights) composerHeights.set(compArea, height);
+
+    if (prevHeight != null && height > prevHeight) {
+      const delta = height - prevHeight;
+      const scroller = panel.querySelector('.module-timeline__messages__container');
+      if (scroller) {
+        snapTimelineToBottom(scroller, delta);
+      }
+    }
+  }
+
+  function syncComposerClearance() {
+    document.querySelectorAll('.ConversationView__composition-area').forEach((compArea) => {
+      updateComposerHeight(compArea);
+      if (
+        observedComposers &&
+        typeof ResizeObserver === 'function' &&
+        !observedComposers.has(compArea)
+      ) {
+        observedComposers.add(compArea);
+        const ro = new ResizeObserver(() => {
+          if (compArea.isConnected) updateComposerHeight(compArea);
+        });
+        ro.observe(compArea);
+      }
+    });
+  }
+
+  function syncTypingAutoScroll() {
+    document
+      .querySelectorAll('.module-message__container-outer--typing-bubble')
+      .forEach((bubbleOuter) => {
+        const scroller = bubbleOuter.closest('.module-timeline__messages__container');
+        if (!scroller) return;
+        ensureScrollerTracker(scroller);
+
+        const msgRow = bubbleOuter.closest('.module-message');
+        const animRoot = msgRow?.parentElement || msgRow || bubbleOuter;
+
+        if (observedTypingWrappers && !observedTypingWrappers.has(animRoot)) {
+          observedTypingWrappers.add(animRoot);
+          snapTimelineToBottom(scroller);
+          if (typeof ResizeObserver === 'function') {
+            let prevH = animRoot.getBoundingClientRect().height;
+            const ro = new ResizeObserver(() => {
+              if (!animRoot.isConnected || !scroller.isConnected) return;
+              const nextH = animRoot.getBoundingClientRect().height;
+              if (nextH >= prevH && nextH > 0) {
+                snapTimelineToBottom(scroller);
+              }
+              prevH = nextH;
+            });
+            ro.observe(animRoot);
+          }
+        }
+      });
+  }
+
+  window.addEventListener('focus', () => {
+    document
+      .querySelectorAll('.module-message__container-outer--typing-bubble')
+      .forEach((bubbleOuter) => {
+        const scroller = bubbleOuter.closest('.module-timeline__messages__container');
+        if (scroller) snapTimelineToBottom(scroller);
+      });
+  });
+
+  /* ------------------------------------------------------------------------
+   * Profile Pictures / Initials on Reaction Pills
+   * ------------------------------------------------------------------------ */
+  const MAX_REACTION_AVATARS = 3;
+  const SIGNAL_AVATAR_COLOR_MAP = {
+    crimson: 'var(--ctp-red)',
+    vermilion: 'var(--ctp-peach)',
+    burlap: 'var(--ctp-yellow)',
+    forest: 'var(--ctp-green)',
+    wintergreen: 'var(--ctp-teal)',
+    teal: 'var(--ctp-teal)',
+    blue: 'var(--ctp-blue)',
+    indigo: 'var(--ctp-lavender)',
+    violet: 'var(--ctp-mauve)',
+    plum: 'var(--ctp-pink)',
+    taupe: 'var(--ctp-rosewater)',
+    steel: 'var(--ctp-sapphire)',
+    ultramarine: 'var(--ctp-blue)',
+  };
+  const FALLBACK_AVATAR_COLORS = [
+    'var(--ctp-teal)',
+    'var(--ctp-sapphire)',
+    'var(--ctp-lavender)',
+    'var(--ctp-mauve)',
+    'var(--ctp-pink)',
+    'var(--ctp-peach)',
+    'var(--ctp-green)',
+    'var(--ctp-blue)',
+    'var(--ctp-flamingo)',
+    'var(--ctp-yellow)',
+  ];
+
+  function getFiber(node) {
+    if (!node) return null;
+    const key = Object.keys(node).find(
+      (k) => k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')
+    );
+    return key ? node[key] : null;
+  }
+
+  function findReactionListFiber(reactionsEl) {
+    let fiber = getFiber(reactionsEl);
+    let depth = 0;
+    while (fiber && depth < 15) {
+      const props = fiber.memoizedProps;
+      if (props && Array.isArray(props.reactions)) {
+        return fiber;
+      }
+      fiber = fiber.return;
+      depth += 1;
+    }
+    return null;
+  }
+
+  function getOrderedReactionGroups(reactionsFiber) {
+    // Primary: read Signal's memoized zDt(reactions, 'parent') hook directly so
+    // group ordering matches Signal's exact rendered pill order (including skin tones).
+    const firstHookVal = reactionsFiber.memoizedState?.memoizedState?.[0];
+    if (
+      Array.isArray(firstHookVal) &&
+      firstHookVal.every((grp) => Array.isArray(grp) && grp[0]?.from)
+    ) {
+      return firstHookVal;
+    }
+
+    // Fallback: group by emoji string using the same sort order (isMe desc, timestamp desc).
+    const raw = reactionsFiber.memoizedProps?.reactions;
+    if (!Array.isArray(raw) || raw.length === 0) return [];
+    const byEmoji = new Map();
+    for (const item of raw) {
+      if (!item || !item.from) continue;
+      const key = String(item.emoji || '');
+      let list = byEmoji.get(key);
+      if (!list) {
+        list = [];
+        byEmoji.set(key, list);
+      }
+      list.push(item);
+    }
+    const groups = Array.from(byEmoji.values()).map((grp) =>
+      grp.slice().sort((a, b) => {
+        const meDiff = (b.from.isMe ? 1 : 0) - (a.from.isMe ? 1 : 0);
+        if (meDiff !== 0) return meDiff;
+        return (b.timestamp || 0) - (a.timestamp || 0);
+      })
+    );
+    groups.sort((a, b) => {
+      if (b.length !== a.length) return b.length - a.length;
+      return (b[0]?.timestamp || 0) - (a[0]?.timestamp || 0);
+    });
+    return groups;
+  }
+
+  function getAvatarInitials(from) {
+    const raw = String(from?.title || from?.profileName || (from?.isMe ? 'Me' : '?')).trim();
+    if (!raw) return '?';
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      const a = Array.from(parts[0])[0] || '';
+      const b = Array.from(parts[parts.length - 1])[0] || '';
+      return `${a}${b}`.toUpperCase();
+    }
+    return (Array.from(parts[0])[0] || '?').toUpperCase();
+  }
+
+  function getAvatarAccentColor(from) {
+    if (from?.color && SIGNAL_AVATAR_COLOR_MAP[from.color]) {
+      return SIGNAL_AVATAR_COLOR_MAP[from.color];
+    }
+    const seed = String(from?.id || from?.title || from?.profileName || 'x');
+    let hash = 0;
+    for (let i = 0; i < seed.length; i += 1) {
+      hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+    }
+    return FALLBACK_AVATAR_COLORS[hash % FALLBACK_AVATAR_COLORS.length];
+  }
+
+  function syncReactionAvatars() {
+    document.querySelectorAll('.module-message__reactions').forEach((reactionsEl) => {
+      const fiber = findReactionListFiber(reactionsEl);
+      if (!fiber) return;
+      const groups = getOrderedReactionGroups(fiber);
+      if (groups.length === 0) return;
+
+      const buttons = reactionsEl.querySelectorAll(':scope > .module-message__reactions__reaction');
+      buttons.forEach((btn, idx) => {
+        // Skip Signal's "+N" overflow pill
+        if (btn.querySelector('.module-message__reactions__reaction__count--no-emoji')) {
+          const stale = btn.querySelector(':scope > .ctp-reaction-avatars');
+          if (stale) stale.remove();
+          delete btn.dataset.ctpAvatarsSig;
+          return;
+        }
+
+        const group = groups[idx];
+        if (!Array.isArray(group) || group.length === 0) return;
+
+        const uniqueReactors = [];
+        const seenIds = new Set();
+        for (const entry of group) {
+          const from = entry?.from;
+          if (!from) continue;
+          const uid = String(from.id || from.phoneNumber || from.title || uniqueReactors.length);
+          if (seenIds.has(uid)) continue;
+          seenIds.add(uid);
+          uniqueReactors.push(from);
+        }
+        if (uniqueReactors.length === 0) return;
+
+        const names = uniqueReactors.map((from) =>
+          from.isMe ? 'You' : from.title || from.profileName || 'Someone'
+        );
+        const tooltip =
+          names.length <= 4
+            ? names.join(', ')
+            : `${names.slice(0, 4).join(', ')} +${names.length - 4}`;
+        if (btn.title !== tooltip) btn.title = tooltip;
+
+        const shown = uniqueReactors.slice(0, MAX_REACTION_AVATARS);
+        const sig = shown
+          .map(
+            (from) =>
+              `${from.id || ''}|${from.avatarUrl || ''}|${from.title || ''}|${from.color || ''}`
+          )
+          .join(';');
+
+        let container = btn.querySelector(':scope > .ctp-reaction-avatars');
+        if (btn.dataset.ctpAvatarsSig === sig && container) return;
+        btn.dataset.ctpAvatarsSig = sig;
+
+        if (!container) {
+          container = document.createElement('span');
+          container.className = 'ctp-reaction-avatars';
+          container.setAttribute('aria-hidden', 'true');
+          btn.appendChild(container);
+        }
+
+        const nodes = shown.map((from) => {
+          const av = document.createElement('span');
+          av.className = 'ctp-reaction-avatar';
+          if (typeof from.avatarUrl === 'string' && from.avatarUrl.length > 0) {
+            av.classList.add('ctp-reaction-avatar--img');
+            av.style.backgroundImage = `url("${from.avatarUrl.replace(/"/g, '\\"')}")`;
+          } else {
+            av.classList.add('ctp-reaction-avatar--initials');
+            av.textContent = getAvatarInitials(from);
+            av.style.setProperty('--ctp-avatar-bg', getAvatarAccentColor(from));
+          }
+          return av;
+        });
+        container.replaceChildren(...nodes);
+      });
+    });
+  }
+
+  let lastSettingsState = null;
+  let pendingSettingsExit = null;
+  const SETTINGS_IN_CLASSES = [
+    'ctp-settings-in-up',
+    'ctp-settings-in-down',
+    'ctp-settings-in-forward',
+    'ctp-settings-in-back',
+  ];
+
+  function getSettingsSidebarIndex() {
+    const scrollArea = document.querySelector('.Preferences__scroll-area');
+    if (!scrollArea) return -1;
+    if (scrollArea.querySelector('.Preferences__profile-chip--selected')) return 0;
+    const navButtons = Array.from(scrollArea.querySelectorAll(':scope > button'));
+    const activeIdx = navButtons.findIndex((b) => b.getAttribute('aria-current') === 'page');
+    return activeIdx >= 0 ? activeIdx + 1 : -1;
+  }
+
+  function computeSettingsDirection(prev, next) {
+    if (!prev) return 'up';
+    if (!prev.hasBack && next.hasBack) return 'forward';
+    if (prev.hasBack && !next.hasBack) return 'back';
+    if (prev.sidebarIndex >= 0 && next.sidebarIndex >= 0 && prev.sidebarIndex !== next.sidebarIndex) {
+      return next.sidebarIndex < prev.sidebarIndex ? 'down' : 'up';
+    }
+    return 'up';
+  }
+
+  function getSettingsRoot() {
+    return document.querySelector('.Preferences > :not(.NavSidebar)');
+  }
+
+  function getSettingsParts(root) {
+    const headerEl =
+      root.querySelector(':scope > .Preferences__title .Preferences__title--header') ||
+      root.querySelector(':scope > header h1') ||
+      root.querySelector(':scope > header');
+    const bodyEl =
+      root.querySelector(':scope > .Preferences__page .Preferences__settings-pane') ||
+      root.querySelector(':scope > main') ||
+      root.querySelector(':scope > .Preferences__page');
+    const pageContainer =
+      root.querySelector(':scope > .Preferences__page') || root.querySelector(':scope > main');
+    const hasBack = Boolean(
+      root.querySelector(':scope > .Preferences__title button, :scope > header button')
+    );
+    return { headerEl, bodyEl, pageContainer, hasBack };
+  }
+
+  function getSettingsScrollEl(pageContainer) {
+    if (!pageContainer) return null;
+    if (pageContainer.classList.contains('Preferences__page')) return pageContainer;
+    return pageContainer.querySelector('[data-axo-scroll-area-viewport]') || pageContainer;
+  }
 
   function animateSettingsPageIfChanged() {
-    const pane = document.querySelector('.Preferences__settings-pane');
-    if (!pane) {
-      lastSettingsKey = null;
+    const root = getSettingsRoot();
+    const parts = root ? getSettingsParts(root) : null;
+    if (!root || !parts || !parts.bodyEl) {
+      lastSettingsState = null;
+      pendingSettingsExit = null;
       return;
     }
 
-    const headerTitle =
-      document.querySelector('.Preferences__title--header')?.textContent?.trim() || '';
-    const firstChildClass = pane.firstElementChild?.className || '';
-    const key = `${headerTitle}::${firstChildClass}`;
+    const { headerEl, bodyEl, hasBack } = parts;
+    const headerTitle = headerEl?.textContent?.trim() || '';
+    const firstChildTagClass = bodyEl.firstElementChild
+      ? `${bodyEl.firstElementChild.tagName}:${bodyEl.firstElementChild.className}`
+      : '';
+    const sidebarIndex = getSettingsSidebarIndex();
+    const key = `${headerTitle}::${sidebarIndex}::${hasBack ? 1 : 0}::${firstChildTagClass}`;
 
-    if (key !== lastSettingsKey) {
-      lastSettingsKey = key;
-      pane.classList.remove('ctp-settings-animate');
-      void pane.offsetWidth;
-      pane.classList.add('ctp-settings-animate');
+    if (!lastSettingsState) {
+      lastSettingsState = { key, sidebarIndex, hasBack };
+      pendingSettingsExit = null;
+      return;
+    }
+
+    if (key !== lastSettingsState.key) {
+      const dir = computeSettingsDirection(lastSettingsState, { sidebarIndex, hasBack });
+      lastSettingsState = { key, sidebarIndex, hasBack };
+
+      if (!prefersReducedMotion()) {
+        if (pendingSettingsExit && Date.now() - pendingSettingsExit.ts < 300) {
+          const ghost = pendingSettingsExit.clone;
+          const savedScrollTop = pendingSettingsExit.scrollTop || 0;
+          ghost.classList.add('ctp-settings-exit-ghost', `ctp-settings-out-${dir}`);
+          ghost.setAttribute('aria-hidden', 'true');
+          ghost.setAttribute('inert', '');
+          ghost.style.pointerEvents = 'none';
+          root.appendChild(ghost);
+          if (savedScrollTop > 0) {
+            const ghostScrollEl = getSettingsScrollEl(ghost);
+            if (ghostScrollEl) ghostScrollEl.scrollTop = savedScrollTop;
+          }
+          setTimeout(() => {
+            ghost.remove();
+          }, 210);
+          }, 115);
+        }
+        pendingSettingsExit = null;
+
+        const inClass = `ctp-settings-in-${dir}`;
+        bodyEl.classList.remove(...SETTINGS_IN_CLASSES);
+        void bodyEl.offsetWidth;
+        bodyEl.classList.add(inClass);
+
+        if (headerEl) {
+          headerEl.classList.remove(...SETTINGS_IN_CLASSES);
+          void headerEl.offsetWidth;
+          headerEl.classList.add(inClass);
+        }
+      } else {
+        pendingSettingsExit = null;
+      }
     }
   }
 
@@ -1306,8 +1861,32 @@
     for (const mutation of mutations) {
       for (const node of mutation.removedNodes) {
         if (node.nodeType !== 1) continue;
-        if (node.classList.contains('ctp-exit-ghost') || node.closest?.('.ctp-exit-ghost')) {
+        if (node.classList.contains('ctp-exit-ghost') || node.classList.contains('ctp-settings-exit-ghost') || node.closest?.('.ctp-exit-ghost, .ctp-settings-exit-ghost')) {
           continue;
+        }
+
+        // 0. Settings page switch (capture departing .Preferences__page or main while .Preferences remains open)
+        if (
+          lastSettingsState &&
+          mutation.target?.classList?.contains('Preferences') &&
+          !node.classList.contains('NavSidebar') &&
+          document.querySelector('.Preferences')?.isConnected
+        ) {
+          const pageContainer =
+            node.querySelector(':scope > .Preferences__page') ||
+            node.querySelector(':scope > main');
+          if (pageContainer) {
+            const scrollEl = getSettingsScrollEl(pageContainer);
+            const savedScrollTop = scrollEl ? scrollEl.scrollTop || 0 : 0;
+            const clone = pageContainer.cloneNode(true);
+            stripIdsAndMuteMedia(clone);
+            clone.classList.remove(...SETTINGS_IN_CLASSES);
+            clone.querySelectorAll('.Preferences__settings-pane').forEach((p) => {
+              p.classList.remove(...SETTINGS_IN_CLASSES);
+            });
+            pendingSettingsExit = { clone, scrollTop: savedScrollTop, ts: Date.now() };
+            continue;
+          }
         }
 
         // 1. Image / media Lightbox close animation
@@ -1392,6 +1971,10 @@
   function scan() {
     try {
       syncActiveBackground();
+      syncBgParallaxScrollers();
+      syncComposerClearance();
+      syncTypingAutoScroll();
+      syncReactionAvatars();
       document.querySelectorAll('.Inbox__no-conversation-open').forEach((el) => {
         injectWelcomeCard(el);
       });

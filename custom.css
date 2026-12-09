@@ -277,13 +277,32 @@ html body.dark-theme {
   --axo-color-legacy-signal-chat-message-bg: light-dark(#535f9e, #45475a);
 
   /* Shadows & Scrollbar */
-  --axo-shadow-color-outline: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.32));
-  --axo-shadow-color-highlight: light-dark(rgb(239 241 245 / 0.7), rgb(205 214 244 / 0.08));
-  --axo-shadow-color-elevation-1: light-dark(rgb(76 79 105 / 0.06), rgb(17 17 27 / 0.22));
-  --axo-shadow-color-elevation-2: light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
-  --axo-shadow-color-elevation-3: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.34));
-  --axo-shadow-color-elevation-4: light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.42));
-  --axo-shadow-color-elevation-5: light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.54));
+  --axo-shadow-color-outline: light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.42));
+  --axo-shadow-color-highlight: light-dark(rgb(255 255 255 / 0.55), rgb(205 214 244 / 0.1));
+  --axo-shadow-color-elevation-1: light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.3));
+  --axo-shadow-color-elevation-2: light-dark(rgb(76 79 105 / 0.13), rgb(17 17 27 / 0.38));
+  --axo-shadow-color-elevation-3: light-dark(rgb(76 79 105 / 0.16), rgb(17 17 27 / 0.46));
+  --axo-shadow-color-elevation-4: light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.56));
+  --axo-shadow-color-elevation-5: light-dark(rgb(76 79 105 / 0.26), rgb(17 17 27 / 0.68));
+  --ctp-shadow-1:
+    0 2px 6px light-dark(rgb(76 79 105 / 0.12), rgb(17 17 27 / 0.36)),
+    0 1px 2px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  --ctp-shadow-2:
+    0 8px 24px light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.44)),
+    0 2px 6px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.32)),
+    inset 0 1px 0 var(--axo-shadow-color-highlight);
+  --ctp-shadow-3:
+    0 12px 32px light-dark(rgb(76 79 105 / 0.18), rgb(17 17 27 / 0.54)),
+    0 4px 10px light-dark(rgb(76 79 105 / 0.11), rgb(17 17 27 / 0.38)),
+    inset 0 1px 0 var(--axo-shadow-color-highlight);
+  --ctp-shadow-4:
+    0 18px 44px light-dark(rgb(76 79 105 / 0.22), rgb(17 17 27 / 0.62)),
+    0 4px 14px light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.44)),
+    inset 0 1px 0 var(--axo-shadow-color-highlight);
+  --ctp-shadow-5:
+    0 26px 64px light-dark(rgb(76 79 105 / 0.28), rgb(17 17 27 / 0.72)),
+    0 8px 22px light-dark(rgb(76 79 105 / 0.16), rgb(17 17 27 / 0.5)),
+    inset 0 1px 0 var(--axo-shadow-color-highlight);
   --default-scrollbar-width: thin;
   --default-scrollbar-track: transparent;
   --default-scrollbar-thumb: light-dark(rgb(140 143 161 / 0.45), rgb(108 112 134 / 0.55));
@@ -368,7 +387,7 @@ html body:is(.light-theme, .dark-theme) .NavTabs {
   border-radius: 16px;
   border: 1px solid var(--axo-color-border-primary);
   background: var(--ctp-crust);
-  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  box-shadow: var(--ctp-shadow-2);
   opacity: 1;
   transform: translateX(0);
   overflow: hidden;
@@ -405,7 +424,7 @@ html body:is(.light-theme, .dark-theme) .NavSidebar {
   border-radius: 16px;
   border: 1px solid var(--axo-color-border-primary);
   background: var(--ctp-mantle);
-  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  box-shadow: var(--ctp-shadow-2);
   transition:
     margin-inline-start 280ms var(--ctp-ease),
     background-color 300ms var(--ctp-ease),
@@ -671,7 +690,7 @@ html body:is(.light-theme, .dark-theme) .ConversationView__header .module-Conver
   background: color-mix(in oklab, var(--ctp-mantle) 62%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.09), rgb(17 17 27 / 0.32));
+  box-shadow: var(--ctp-shadow-3);
 }
 
 /* Animate only inner header contents on chat switch so the frosted pill stays anchored */
@@ -687,19 +706,19 @@ html body:is(.light-theme, .dark-theme) .ConversationView__header section {
   background: color-mix(in oklab, var(--ctp-mantle) 62%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  box-shadow: var(--ctp-shadow-3);
 }
 
 /* Timeline clearance & scroll padding (no smooth scroll on scroll-anchored timeline) */
 html body:is(.light-theme, .dark-theme) .module-timeline__messages__container {
   scroll-padding-top: 90px;
-  scroll-padding-bottom: 92px;
+  scroll-padding-bottom: calc(var(--ctp-composer-height, 74px) + 20px);
   overscroll-behavior: contain;
 }
 
 html body:is(.light-theme, .dark-theme) .module-timeline__messages {
   padding-top: 86px;
-  padding-bottom: 86px;
+  padding-bottom: calc(var(--ctp-composer-height, 74px) + 14px);
 }
 
 html body:is(.light-theme, .dark-theme) .ConversationPanel:has(.ConversationView__header section) .module-timeline__messages {
@@ -716,7 +735,7 @@ html body:is(.light-theme, .dark-theme) .ConversationPanel__header {
   border-radius: 14px;
   background: var(--ctp-mantle);
   border: 1px solid var(--axo-color-border-primary);
-  box-shadow: 0 2px 10px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.28));
+  box-shadow: var(--ctp-shadow-2);
 }
 
 html body:is(.light-theme, .dark-theme) .module-ConversationHeader__header--clickable {
@@ -829,7 +848,7 @@ html body:is(.light-theme, .dark-theme) .module-message__container:not(
     .module-message__container--emoji,
     .module-message__container--deleted-for-everyone
   ) {
-  box-shadow: 0 1px 3px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.24));
+  box-shadow: var(--ctp-shadow-1);
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__container--sticker-like,
@@ -853,8 +872,8 @@ html body:is(.light-theme, .dark-theme) .module-message__container:not(
     .module-image
   ) {
   box-shadow:
-    0 10px 26px light-dark(rgb(76 79 105 / 0.16), rgb(17 17 27 / 0.52)),
-    0 2px 8px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.36));
+    0 12px 30px light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.58)),
+    0 3px 10px light-dark(rgb(76 79 105 / 0.12), rgb(17 17 27 / 0.42));
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__container:not(
@@ -866,8 +885,8 @@ html body:is(.light-theme, .dark-theme) .module-message__container:not(
     .module-image
   ):hover {
   box-shadow:
-    0 14px 32px light-dark(rgb(76 79 105 / 0.2), rgb(17 17 27 / 0.6)),
-    0 4px 10px light-dark(rgb(76 79 105 / 0.12), rgb(17 17 27 / 0.42));
+    0 16px 36px light-dark(rgb(76 79 105 / 0.24), rgb(17 17 27 / 0.66)),
+    0 5px 12px light-dark(rgb(76 79 105 / 0.15), rgb(17 17 27 / 0.48));
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__container--incoming {
@@ -952,27 +971,38 @@ html body:is(.light-theme, .dark-theme) .module-message__link-preview__footer {
 }
 
 /* --------------------------------------------------------------------------
- * 6. Reactions (Spacious Pills + Pink Accent), Popper-Safe Picker & Emoji Picker
+ * 6. Reactions (Spacious Pills + Pink Accent + Avatars), Popper-Safe Picker & Emoji Picker
  * -------------------------------------------------------------------------- */
+html body:is(.light-theme, .dark-theme) .module-message__container--with-reactions {
+  margin-bottom: 1px;
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__author-avatar-container--with-reactions {
+  padding-bottom: 22px;
+}
+
 html body:is(.light-theme, .dark-theme) .module-message__reactions {
   height: auto;
-  min-height: 24px;
+  min-height: 26px;
   gap: 5px;
+  margin-top: 0;
+  margin-bottom: 4px;
   padding-block: 1px;
   align-items: center;
   overflow: visible;
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction {
-  height: 24px;
-  min-height: 24px;
-  min-width: 30px;
-  padding: 1px 6px;
-  gap: 3px;
+  height: 26px;
+  min-height: 26px;
+  min-width: 32px;
+  padding: 2px 7px;
+  gap: 4px;
   border-width: 1px;
   box-sizing: border-box;
   border-color: var(--ctp-surface1);
   background: var(--ctp-mantle);
+  box-shadow: var(--ctp-shadow-1);
   animation: ctp-reaction-burst 340ms var(--ctp-ease-spring) backwards;
   transition:
     transform var(--ctp-dur-med) var(--ctp-ease-spring),
@@ -981,14 +1011,64 @@ html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction {
     box-shadow var(--ctp-dur-fast) var(--ctp-ease);
 }
 
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction > :not(.ctp-reaction-avatars):not(.module-message__reactions__reaction__count) {
+  order: 1;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-reaction-avatars {
+  order: 2;
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: 1px;
+  flex-shrink: 0;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-reaction-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ctp-mantle);
+  background-color: var(--ctp-surface1);
+}
+
+html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction--is-me .ctp-reaction-avatar {
+  border-color: color-mix(in oklab, var(--ctp-pink) 30%, var(--ctp-mantle));
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-reaction-avatar + .ctp-reaction-avatar {
+  margin-inline-start: -5px;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-reaction-avatar--img {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-reaction-avatar--initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ctp-crust);
+  background: var(--ctp-avatar-bg, var(--ctp-sapphire));
+}
+
 html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction--with-count {
-  min-width: 42px;
-  padding: 1px 7px;
+  min-width: 44px;
+  padding: 2px 8px;
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction:hover {
-  transform: translateY(-2px) scale(1.1);
-  box-shadow: 0 4px 12px var(--ctp-pink-tint-pressed);
+  transform: translateY(-2px) scale(1.08);
+  box-shadow:
+    0 6px 16px var(--ctp-pink-tint-pressed),
+    var(--ctp-shadow-1);
   border-color: var(--ctp-pink);
 }
 
@@ -1002,6 +1082,8 @@ html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction--is
 }
 
 html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction__count {
+  order: 3;
+  margin-inline-start: 1px;
   color: var(--ctp-subtext1);
 }
 
@@ -1010,13 +1092,13 @@ html body:is(.light-theme, .dark-theme) .module-message__reactions__reaction__co
   font-weight: 700;
 }
 
-/* Reaction viewer popover */
+/* Reaction viewer popover (Popper-safe: never use `scale` on Popper root) */
 html body:is(.light-theme, .dark-theme) .module-reaction-viewer {
   background: var(--ctp-mantle);
   border: 1px solid var(--axo-color-border-primary);
   border-radius: 14px;
-  box-shadow: 0 12px 32px var(--axo-shadow-color-elevation-4);
-  animation: ctp-pop-in 200ms var(--ctp-ease-spring) backwards;
+  box-shadow: var(--ctp-shadow-4);
+  animation: ctp-popper-fade-in 190ms var(--ctp-ease) backwards;
 }
 
 html body:is(.light-theme, .dark-theme) .module-reaction-viewer__header__button {
@@ -1031,16 +1113,14 @@ html body:is(.light-theme, .dark-theme) .module-reaction-viewer__header__button-
   color: var(--ctp-pink);
 }
 
-/* Quick reaction pill: uses `scale` + `translate` only so Popper inline `transform` stays anchored at the message */
+/* Quick reaction pill: strictly Popper-safe (no `scale` on pill root so inline `transform` stays anchored at the button) */
 html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker {
   opacity: 1;
   background: color-mix(in oklab, var(--ctp-mantle) 93%, transparent);
   border: 1px solid color-mix(in oklab, var(--ctp-pink) 28%, var(--ctp-surface1));
   backdrop-filter: blur(18px) saturate(1.3);
-  box-shadow:
-    0 12px 32px var(--axo-shadow-color-elevation-4),
-    0 0 0 1px var(--axo-shadow-color-highlight) inset;
-  animation: ctp-picker-bloom 240ms var(--ctp-ease-spring) backwards;
+  box-shadow: var(--ctp-shadow-4);
+  animation: ctp-picker-bloom 210ms var(--ctp-ease) backwards;
 }
 
 html body:is(.light-theme, .dark-theme) .module-ReactionPickerPicker--picker-style .module-ReactionPickerPicker__button {
@@ -1097,9 +1177,7 @@ html body:is(.light-theme, .dark-theme) .FunPanelEmojis__CellPopoverDialog {
   background: color-mix(in oklab, var(--ctp-mantle) 94%, transparent);
   backdrop-filter: blur(20px) saturate(1.35);
   border: 1px solid color-mix(in oklab, var(--ctp-mauve) 26%, var(--ctp-surface1));
-  box-shadow:
-    0 18px 44px var(--axo-shadow-color-elevation-5),
-    inset 0 1px 0 var(--axo-shadow-color-highlight);
+  box-shadow: var(--ctp-shadow-5);
   animation: ctp-popover-bloom 230ms var(--ctp-ease-spring) backwards;
 }
 
@@ -1198,6 +1276,7 @@ html body:is(.light-theme, .dark-theme) .TimelineFloatingHeader__spinner-contain
   background: var(--axo-color-material-dialog);
   backdrop-filter: blur(12px);
   border: 1px solid var(--axo-color-border-primary);
+  box-shadow: var(--ctp-shadow-4);
 }
 
 html body:is(.light-theme, .dark-theme) .module-TimelineWarning {
@@ -1211,7 +1290,7 @@ html body:is(.light-theme, .dark-theme) .module-TimelineWarning__text__link {
 }
 
 html body:is(.light-theme, .dark-theme) .module-timeline__scrolldown-buttons {
-  bottom: 88px;
+  bottom: calc(var(--ctp-composer-height, 74px) + 14px);
   inset-inline-end: 18px;
 }
 
@@ -1225,7 +1304,7 @@ html body:is(.light-theme, .dark-theme) .ScrollDownButton {
   color: var(--ctp-text);
   border: 1px solid var(--axo-color-border-primary);
   backdrop-filter: blur(12px);
-  box-shadow: 0 4px 14px var(--axo-shadow-color-elevation-3);
+  box-shadow: var(--ctp-shadow-3);
   transition:
     transform var(--ctp-dur-med) var(--ctp-ease-spring),
     background-color var(--ctp-dur-fast) var(--ctp-ease),
@@ -1237,7 +1316,7 @@ html body:is(.light-theme, .dark-theme) .ScrollDownButton:hover {
   transform: translateY(-2px) scale(1.08);
   background-color: var(--ctp-surface0);
   border-color: var(--ctp-accent);
-  box-shadow: 0 6px 18px var(--axo-shadow-color-elevation-4);
+  box-shadow: var(--ctp-shadow-4);
 }
 
 html body:is(.light-theme, .dark-theme) .ScrollDownButton:active {
@@ -1260,7 +1339,7 @@ html body:is(.light-theme, .dark-theme) .Lightbox__zoomable-container {
 
 html body:is(.light-theme, .dark-theme) .Lightbox__object {
   border-radius: 12px;
-  box-shadow: 0 20px 56px rgb(17 17 27 / 0.55);
+  box-shadow: var(--ctp-shadow-5);
   transition:
     scale 260ms var(--ctp-ease),
     transform 260ms var(--ctp-ease);
@@ -1339,8 +1418,21 @@ html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .Com
   background: color-mix(in oklab, var(--ctp-mantle) 60%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
-  box-shadow: 0 4px 18px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.34));
+  box-shadow: var(--ctp-shadow-3);
   padding-block: 8px;
+  transition:
+    border-color 180ms var(--ctp-ease),
+    box-shadow 220ms var(--ctp-ease),
+    background-color 200ms var(--ctp-ease);
+}
+
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .CompositionArea:focus-within {
+  border-color: color-mix(in oklab, var(--ctp-accent) 65%, var(--axo-color-border-primary));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--ctp-accent) 38%, transparent),
+    0 0 22px color-mix(in oklab, var(--ctp-accent) 30%, transparent),
+    0 0 44px color-mix(in oklab, var(--ctp-accent) 12%, transparent),
+    var(--ctp-shadow-3);
 }
 
 html body:is(.light-theme, .dark-theme) .CompositionArea__toggle-large {
@@ -1363,13 +1455,19 @@ html body:is(.light-theme, .dark-theme) .module-composition-input__input {
     background-color var(--ctp-dur-fast) var(--ctp-ease);
 }
 
-html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .module-composition-input__input {
-  background: color-mix(in oklab, var(--ctp-surface0) 36%, transparent);
-}
-
 html body:is(.light-theme, .dark-theme) .module-composition-input__input:focus-within {
   border-color: var(--ctp-accent);
   box-shadow: 0 0 0 3px var(--ctp-accent-tint);
+}
+
+/* Main chat composer glows on the outer pill; suppress internal input subcircle/ring */
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .module-composition-input__input,
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .module-composition-input__input:focus-within,
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .module-composition-input__input[data-focus-visible="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 12px;
 }
 
 html body:is(.light-theme, .dark-theme) .module-composition-input__input .ql-blank::before {
@@ -1389,7 +1487,7 @@ html body:is(.light-theme, .dark-theme) .module-composition-input__suggestions {
   backdrop-filter: blur(18px) saturate(1.35);
   border: 1px solid color-mix(in oklab, var(--ctp-mauve) 24%, var(--axo-color-border-primary));
   border-radius: 14px;
-  box-shadow: 0 12px 32px var(--axo-shadow-color-elevation-4);
+  box-shadow: var(--ctp-shadow-4);
   padding-block: 4px;
   animation: ctp-slide-up 180ms var(--ctp-ease-spring) backwards;
 }
@@ -1432,7 +1530,17 @@ html body:is(.light-theme, .dark-theme) .module-composition-input__format-menu__
   background-color: var(--ctp-accent-tint);
 }
 
-html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .quote-wrapper,
+html body:is(.light-theme, .dark-theme) .ConversationView__composition-area .quote-wrapper {
+  position: relative;
+  pointer-events: auto;
+  margin: 0 10px 8px 10px;
+  background: color-mix(in oklab, var(--ctp-surface0) 44%, transparent);
+  backdrop-filter: none;
+  border: 1px solid var(--axo-color-border-primary);
+  border-radius: 14px;
+  animation: ctp-quote-in 190ms var(--ctp-ease) backwards;
+}
+
 html body:is(.light-theme, .dark-theme) div.CompositionInput__link-preview {
   pointer-events: auto;
   margin-inline: 0;
@@ -1489,7 +1597,7 @@ html body:is(.light-theme, .dark-theme) .module-Modal {
   backdrop-filter: blur(18px);
   border: 1px solid var(--axo-color-border-primary);
   border-radius: 16px;
-  box-shadow: 0 18px 42px var(--axo-shadow-color-elevation-5);
+  box-shadow: var(--ctp-shadow-5);
   animation: ctp-modal-in var(--ctp-dur-med) var(--ctp-ease) backwards;
 }
 
@@ -1499,6 +1607,7 @@ html body:is(.light-theme, .dark-theme) .axo-select-content {
   background-color: var(--axo-color-material-dialog);
   backdrop-filter: blur(16px);
   border: 1px solid var(--axo-color-border-primary);
+  box-shadow: var(--ctp-shadow-4);
   transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popper-transform-origin, top center));
   --ctp-menu-dx: 0px;
   --ctp-menu-dy: -6px;
@@ -1607,17 +1716,126 @@ html body:is(.light-theme, .dark-theme) .module-Button:active:not(:disabled, [ar
   transform: scale(0.93);
 }
 
+html body:is(.light-theme, .dark-theme) .NavTabs__TabPanel {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+
 html body:is(.light-theme, .dark-theme) .Preferences {
-  background: var(--ctp-base);
+  background: transparent;
   animation: ctp-settings-in 260ms var(--ctp-ease) backwards;
 }
 
-html body:is(.light-theme, .dark-theme) .Preferences__settings-pane {
-  animation: ctp-chat-enter 220ms var(--ctp-ease) backwards;
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) {
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: auto;
+  height: calc(100% - 24px);
+  margin: 12px 12px 12px 10px;
+  padding-top: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--axo-color-border-primary);
+  background: color-mix(in oklab, var(--ctp-mantle) 76%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow: var(--ctp-shadow-3);
 }
 
-html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-animate {
-  animation: ctp-settings-page-in 240ms var(--ctp-ease) backwards;
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) {
+  background: color-mix(in oklab, var(--ctp-mantle) 66%, transparent);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) .bg-surface-primary {
+  background-color: transparent;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > .Preferences__title,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header {
+  position: relative;
+  z-index: 3;
+  margin-top: 0;
+  min-height: 52px;
+  background: color-mix(in oklab, var(--ctp-mantle) 42%, transparent);
+  border-bottom: 1px solid var(--axo-color-border-primary);
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__title--header,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header h1 {
+  color: var(--ctp-text);
+  font-weight: 700;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__title--header.ctp-settings-in-up,
+html body:is(.light-theme, .dark-theme) .Preferences__title--header.ctp-settings-in-down,
+html body:is(.light-theme, .dark-theme) .Preferences__title--header.ctp-settings-in-forward,
+html body:is(.light-theme, .dark-theme) .Preferences__title--header.ctp-settings-in-back,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header h1.ctp-settings-in-up,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header h1.ctp-settings-in-down,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header h1.ctp-settings-in-forward,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > header h1.ctp-settings-in-back {
+  animation: ctp-fade-in 200ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__page,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > main {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0%;
+  min-height: 0;
+  height: auto;
+  background: transparent;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane {
+  padding-top: 14px;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-in-up,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > main.ctp-settings-in-up {
+  animation: ctp-settings-in-up 230ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-in-down,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > main.ctp-settings-in-down {
+  animation: ctp-settings-in-down 230ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-in-forward,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > main.ctp-settings-in-forward {
+  animation: ctp-settings-in-forward 230ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .Preferences__settings-pane.ctp-settings-in-back,
+html body:is(.light-theme, .dark-theme) .Preferences > :not(.NavSidebar) > main.ctp-settings-in-back {
+  animation: ctp-settings-in-back 230ms var(--ctp-ease) backwards;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-exit-ghost {
+  position: absolute !important;
+  inset: 52px 0 0 0 !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  overflow: hidden !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-exit-ghost.ctp-settings-out-up {
+  animation: ctp-settings-out-up 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-exit-ghost.ctp-settings-out-down {
+  animation: ctp-settings-out-down 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-exit-ghost.ctp-settings-out-forward {
+  animation: ctp-settings-out-forward 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-settings-exit-ghost.ctp-settings-out-back {
+  animation: ctp-settings-out-back 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 html body:is(.light-theme, .dark-theme) .Preferences__scroll-area button,
@@ -1667,7 +1885,7 @@ html body:is(.light-theme, .dark-theme) .ctp-settings-note {
   border-radius: 14px;
   background: var(--ctp-mantle);
   border: 1px solid color-mix(in oklab, var(--ctp-teal) 26%, var(--axo-color-border-primary));
-  box-shadow: 0 2px 8px light-dark(rgb(76 79 105 / 0.06), rgb(17 17 27 / 0.24));
+  box-shadow: var(--ctp-shadow-2);
   animation: ctp-slide-up 260ms var(--ctp-ease-spring) backwards;
 }
 
@@ -1917,7 +2135,7 @@ html body:is(.light-theme, .dark-theme) .ctp-welcome-card-bg {
   background: color-mix(in oklab, var(--ctp-mantle) 72%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.45);
   backdrop-filter: blur(22px) saturate(1.45);
-  box-shadow: 0 12px 36px light-dark(rgb(76 79 105 / 0.1), rgb(17 17 27 / 0.38));
+  box-shadow: var(--ctp-shadow-3);
   animation: ctp-modal-in 260ms var(--ctp-ease) backwards;
 }
 
@@ -1989,7 +2207,7 @@ html body:is(.light-theme, .dark-theme) .Inbox__no-conversation-open > .absolute
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   backdrop-filter: blur(20px) saturate(1.4);
   border: 1px solid var(--axo-color-border-primary);
-  box-shadow: 0 4px 16px light-dark(rgb(76 79 105 / 0.08), rgb(17 17 27 / 0.3));
+  box-shadow: var(--ctp-shadow-3);
   animation: ctp-slide-up 280ms var(--ctp-ease) backwards;
 }
 
@@ -2047,10 +2265,9 @@ html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel {
   background: transparent;
 }
 
-/* Keep slide-over detail panels and Settings opaque & legible */
+/* Keep slide-over detail panels opaque & legible (Settings stays frosted floating over background) */
 html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel__overlay,
-html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel:has(> .ConversationPanel__header),
-html body.ctp-bg-active:is(.light-theme, .dark-theme) .Preferences {
+html body.ctp-bg-active:is(.light-theme, .dark-theme) .ConversationPanel:has(> .ConversationPanel__header) {
   background: var(--ctp-base);
 }
 
@@ -2352,9 +2569,12 @@ html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .ctp-menu-exit {
   animation: ctp-pop-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
-html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .ctp-picker-exit,
-html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-picker-exit {
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .ctp-picker-exit {
   animation: ctp-pop-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-picker-exit {
+  animation: ctp-picker-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 
 html body:is(.light-theme, .dark-theme) .ctp-exit-ghost .module-ReactionPickerPicker__button {
@@ -2489,16 +2709,91 @@ html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Light
   }
 }
 
-@keyframes ctp-settings-page-in {
+@keyframes ctp-settings-in-up {
   from {
     opacity: 0;
-    translate: 0 10px;
-    scale: 0.992;
+    translate: 0 12px;
   }
   to {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
+  }
+}
+
+@keyframes ctp-settings-out-up {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+@keyframes ctp-settings-in-down {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-settings-out-down {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes ctp-settings-in-forward {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-settings-out-forward {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+
+@keyframes ctp-settings-in-back {
+  from {
+    opacity: 0;
+    translate: -18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes ctp-settings-out-back {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 14px 0;
   }
 }
 
@@ -2512,6 +2807,17 @@ html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Light
     opacity: 1;
     scale: 1;
     translate: 0 0;
+  }
+}
+
+@keyframes ctp-quote-in {
+  from {
+    opacity: 0;
+    top: 6px;
+  }
+  to {
+    opacity: 1;
+    top: 0;
   }
 }
 
@@ -2576,16 +2882,40 @@ html body:is(.light-theme, .dark-theme) .ctp-exit-ghost.ctp-lightbox-exit .Light
   }
 }
 
-@keyframes ctp-picker-bloom {
+@keyframes ctp-popper-fade-in {
   from {
     opacity: 0;
-    scale: 0.86;
-    translate: 0 8px;
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    scale: 1;
     translate: 0 0;
+  }
+}
+
+@keyframes ctp-picker-bloom {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    clip-path: inset(0 18% 0 18% round 9999px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(0 0% 0 0% round 9999px);
+  }
+}
+
+@keyframes ctp-picker-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+    clip-path: inset(0 0% 0 0% round 9999px);
+  }
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    clip-path: inset(0 14% 0 14% round 9999px);
   }
 }
 
