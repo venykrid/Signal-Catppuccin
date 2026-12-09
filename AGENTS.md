@@ -1,6 +1,6 @@
-# Signal Catppuccin — Agent Guide (`AGENTS.md`)
+# Antenna for Signal — Agent Guide (`AGENTS.md`)
 
-Guide for AI coding agents working on, updating, or adapting **Signal Catppuccin** (`venykrid`, `https://github.com/venykrid/signal-catppuccin`) — especially when Signal Desktop ships a UI/ASAR update.
+Guide for AI coding agents working on, updating, or adapting **Antenna for Signal** (`venykrid`, `https://github.com/venykrid/antenna-for-signal`) — especially when Signal Desktop ships a UI/ASAR update.
 
 ---
 
@@ -19,13 +19,13 @@ Guide for AI coding agents working on, updating, or adapting **Signal Catppuccin
 | File | Purpose |
 | :--- | :--- |
 | [custom.css](custom.css) | Catppuccin Latte/Mocha tokens (`html body.light-theme` / `html body.dark-theme` + `light-dark()` color fallbacks), Axo `--axo-color-*` overrides, floating frosted header/composer/sidebar, animations, exit-ghost keyframes, Chat Background patterns/picker styling, and startup welcome card/bubble styling. |
-| [catppuccin-presets.js](catppuccin-presets.js) | Isolated-world DOM script injected into `bundles/preload/main.js`. Adds Catppuccin solid/gradient bubble presets (via Signal's React fiber props), global + per-chat Chat Backgrounds (`localStorage` key `signal-catppuccin-bg-v1`) stretched behind frosted `.NavTabs` / `.NavSidebar`, welcome screen card + active-theme note, Settings info card + page transition trigger, and unmounted-overlay exit-ghost clones. |
+| [catppuccin-presets.js](catppuccin-presets.js) | Isolated-world DOM script injected into `bundles/preload/main.js`. Adds Catppuccin solid/gradient bubble presets (via Signal's React fiber props), global + per-chat Chat Backgrounds (`localStorage` key `antenna-for-signal-bg-v1`) stretched behind frosted `.NavTabs` / `.NavSidebar`, welcome screen card + active-mod note, Settings info card + page transition trigger, and unmounted-overlay exit-ghost clones. |
 | [asar_inject.py](asar_inject.py) | Zero-dependency Python 3 ASAR reader/writer/verifier (`--check`, `--is-patched`, `--inject`, `--verify`). Recomputes Chromium Pickle headers & 4 MiB SHA-256 block integrity metadata and replaces targets atomically (`os.replace`) so OSTree hardlinks are safely broken. |
-| [apply-theme.sh](apply-theme.sh) | Idempotent wrapper around `asar_inject.py`. Saves clean upstream `app.asar.bak` in `--backup-dir` (default `/var/lib/signal-catppuccin`) whenever target is unpatched, skips patching if `--check` exits `0`, and supports `--restore` and `--force`. |
-| [install.sh](install.sh) | Root installer (with `--dry-run`, `--no-color`, `--help`) copying runtime files to `/usr/local/share/signal-catppuccin/`, installing systemd units to `/etc/systemd/system/`, enabling `signal-catppuccin.path`, and running `apply-theme.sh`. |
-| [uninstall.sh](uninstall.sh) | Stops/removes systemd units, restores upstream `app.asar.bak` via `apply-theme.sh --restore`, and cleans `/usr/local/share/signal-catppuccin` (and `/var/lib/signal-catppuccin` unless `--keep-backup`). |
-| [systemd/signal-catppuccin.path](systemd/signal-catppuccin.path) | Watches Flatpak `active` symlink and `app.asar` for upstream updates. |
-| [systemd/signal-catppuccin.service](systemd/signal-catppuccin.service) | `oneshot` service (`ProtectSystem=strict`) running `/usr/local/share/signal-catppuccin/apply-theme.sh`. |
+| [apply-theme.sh](apply-theme.sh) | Idempotent wrapper around `asar_inject.py`. Saves clean upstream `app.asar.bak` in `--backup-dir` (default `/var/lib/antenna-for-signal`) whenever target is unpatched, skips patching if `--check` exits `0`, and supports `--restore` and `--force`. |
+| [install.sh](install.sh) | Root installer (with `--dry-run`, `--no-color`, `--help`) copying runtime files to `/usr/local/share/antenna-for-signal/`, installing systemd units to `/etc/systemd/system/`, enabling `antenna-for-signal.path`, and running `apply-theme.sh`. |
+| [uninstall.sh](uninstall.sh) | Stops/removes systemd units, restores upstream `app.asar.bak` via `apply-theme.sh --restore`, and cleans `/usr/local/share/antenna-for-signal` (and `/var/lib/antenna-for-signal` unless `--keep-backup`). |
+| [systemd/antenna-for-signal.path](systemd/antenna-for-signal.path) | Watches Flatpak `active` symlink and `app.asar` for upstream updates. |
+| [systemd/antenna-for-signal.service](systemd/antenna-for-signal.service) | `oneshot` service (`ProtectSystem=strict`) running `/usr/local/share/antenna-for-signal/apply-theme.sh`. |
 | [README.md](README.md) | User documentation (Flatpak, Linux binary, Windows, macOS). |
 | [.gitignore](.gitignore) | Ignores `*.asar`, `*.asar.bak`, and `app.asar.unpacked/` — never commit Electron archives. |
 
@@ -35,10 +35,10 @@ Guide for AI coding agents working on, updating, or adapting **Signal Catppuccin
 
 - **Electron fuses**: On the Flatpak Signal binary, `EnableEmbeddedAsarIntegrityValidation = 0` and `OnlyLoadAppFromAsar = 1`. ASAR header entry `integrity` metadata is still recomputed per 4 MiB block by `compute_integrity()` in [asar_inject.py](asar_inject.py) for clean verification and cross-platform compatibility.
 - **OSTree / Flatpak safety**: Files inside `/var/lib/flatpak/` are hardlinked into the OSTree repo. `asar_inject.py` and `apply-theme.sh` always write to a temp file in the destination directory and swap via `os.replace` / `mv -f` so OSTree objects are never mutated in place.
-- **Systemd idempotency**: `signal-catppuccin.path` triggers whenever `app.asar` changes, so `apply-theme.sh` **must** exit early via `asar_inject.py --check` (`exit 0`) when the target already matches `custom.css` and `catppuccin-presets.js`. Otherwise systemd would loop on every run.
+- **Systemd idempotency**: `antenna-for-signal.path` triggers whenever `app.asar` changes, so `apply-theme.sh` **must** exit early via `asar_inject.py --check` (`exit 0`) when the target already matches `custom.css` and `catppuccin-presets.js`. Otherwise systemd would loop on every run.
 - **Sandbox & system rule for agents**:
-  - Do **not** run `sudo` or directly modify `/var/lib/flatpak/`, `/usr/local/share/signal-catppuccin/`, `/var/lib/signal-catppuccin/`, or `/etc/systemd/system/`.
-  - Always test patching against temporary copies in `/tmp/test-signal/` and remove `/tmp/test-signal/` when done. Ask the user to run `sudo ./install.sh` (or `sudo /usr/local/share/signal-catppuccin/apply-theme.sh --restore` to revert).
+  - Do **not** run `sudo` or directly modify `/var/lib/flatpak/`, `/usr/local/share/antenna-for-signal/`, `/var/lib/antenna-for-signal/`, or `/etc/systemd/system/`.
+  - Always test patching against temporary copies in `/tmp/test-signal/` and remove `/tmp/test-signal/` when done. Ask the user to run `sudo ./install.sh` (or `sudo /usr/local/share/antenna-for-signal/apply-theme.sh --restore` to revert).
 
 ---
 
@@ -46,7 +46,7 @@ Guide for AI coding agents working on, updating, or adapting **Signal Catppuccin
 
 Look for an unpatched reference archive in either:
 1. `./app.asar` (if the user keeps an unpatched copy in the repo root, gitignored via `.gitignore`)
-2. `/var/lib/signal-catppuccin/app.asar.bak` (saved automatically on install)
+2. `/var/lib/antenna-for-signal/app.asar.bak` (saved automatically on install)
 3. `/var/lib/flatpak/app/org.signal.Signal/current/active/files/Signal/resources/app.asar` (live patched or upstream archive; readable without root)
 
 Use `asar_inject.py` helpers in a read-only Python command to inspect Signal's CSS classes, Tailwind utilities, HTML load order, and minified React/preload bundle (`bundles/preload/main.js`):
@@ -57,7 +57,7 @@ import sys, re
 sys.path.insert(0, ".")
 import asar_inject
 
-asar_path = "/var/lib/signal-catppuccin/app.asar.bak"
+asar_path = "/var/lib/antenna-for-signal/app.asar.bak"
 # Fallback if bak isn't readable:
 # asar_path = "/var/lib/flatpak/app/org.signal.Signal/current/active/files/Signal/resources/app.asar"
 
@@ -132,9 +132,9 @@ python3 -m py_compile asar_inject.py
 bash -n apply-theme.sh install.sh uninstall.sh
 
 # 2. Multi-pass ASAR injection, idempotency, --force re-patch, & recovery test
-# Use ./app.asar if present, otherwise /var/lib/signal-catppuccin/app.asar.bak or live Flatpak app.asar
+# Use ./app.asar if present, otherwise /var/lib/antenna-for-signal/app.asar.bak or live Flatpak app.asar
 SRC_ASAR="./app.asar"
-[[ -f "$SRC_ASAR" ]] || SRC_ASAR="/var/lib/signal-catppuccin/app.asar.bak"
+[[ -f "$SRC_ASAR" ]] || SRC_ASAR="/var/lib/antenna-for-signal/app.asar.bak"
 [[ -f "$SRC_ASAR" ]] || SRC_ASAR="/var/lib/flatpak/app/org.signal.Signal/current/active/files/Signal/resources/app.asar"
 
 cp "$SRC_ASAR" "$TMP/test.asar"
@@ -160,7 +160,7 @@ js_check = r"""
 const fs = require('fs'), vm = require('vm');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 if (!s.startsWith('(function(')) throw new Error('Bad head');
-if (!s.endsWith('/*SIGNAL_CATPPUCCIN_PRESETS_END*/\n})\n//# sourceURL=bundles:///preload/main.js')) {
+if (!s.endsWith('/*ANTENNA_FOR_SIGNAL_END*/\n})\n//# sourceURL=bundles:///preload/main.js')) {
   throw new Error('Bad tail');
 }
 new vm.Script(s);

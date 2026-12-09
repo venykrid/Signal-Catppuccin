@@ -1,0 +1,16 @@
+[Unit]
+Description=Apply Antenna for Signal mod to Signal Desktop Flatpak
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/share/antenna-for-signal/apply-theme.sh
+Nice=10
+ProtectSystem=strict
+ReadWritePaths=/var/lib/flatpak/app/org.signal.Signal /var/lib/antenna-for-signal
+ReadOnlyPaths=/usr/local/share/antenna-for-signal
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

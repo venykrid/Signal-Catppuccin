@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Install Signal Catppuccin theme, injector, and systemd auto-repatch units to /usr/local.
+# Install Antenna for Signal mod, injector, and systemd auto-repatch units to /usr/local.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-INSTALL_DIR="/usr/local/share/signal-catppuccin"
-BACKUP_DIR="/var/lib/signal-catppuccin"
+INSTALL_DIR="/usr/local/share/antenna-for-signal"
+BACKUP_DIR="/var/lib/antenna-for-signal"
 SYSTEMD_DIR="/etc/systemd/system"
 SIGNAL_ASAR="/var/lib/flatpak/app/org.signal.Signal/current/active/files/Signal/resources/app.asar"
 
@@ -77,10 +77,10 @@ box_row() {
 print_banner() {
   echo ""
   box_rule "╭" "╮"
-  box_row "${C_MAUVE}  /\\___/\\   ${C_RESET}  ${C_BOLD}${C_TEAL}Signal Catppuccin${C_RESET}"
-  box_row "${C_MAUVE} (= ${C_PINK}^.^${C_MAUVE} =)  ${C_RESET}  ${C_TEXT}Latte / Mocha · Auto-Sync Theme${C_RESET}"
-  box_row "${C_MAUVE}  (\")_(\")   ${C_RESET}  ${C_SUBTEXT0}by ${C_SAPPHIRE}venykrid${C_SUBTEXT0} · github.com/venykrid/signal-catppuccin${C_RESET}"
-  box_row "              ${C_TEAL}● ${C_SAPPHIRE}● ${C_LAVENDER}● ${C_MAUVE}● ${C_PINK}● ${C_PEACH}● ${C_GREEN}●${C_RESET}"
+  box_row "${C_TEAL}    (( * ))  ${C_RESET}  ${C_BOLD}${C_TEAL}Antenna for Signal${C_RESET}"
+  box_row "${C_MAUVE}   /\\__${C_TEAL}|${C_MAUVE}__/\\ ${C_RESET}  ${C_TEXT}Desktop Mod · Catppuccin Latte / Mocha${C_RESET}"
+  box_row "${C_MAUVE}  (=  ${C_PINK}^.^${C_MAUVE}  =)${C_RESET}  ${C_SUBTEXT0}by ${C_SAPPHIRE}venykrid${C_SUBTEXT0} · github.com/venykrid/antenna-for-signal${C_RESET}"
+  box_row "${C_MAUVE}   (\")___(\") ${C_RESET}  ${C_TEAL}● ${C_SAPPHIRE}● ${C_LAVENDER}● ${C_MAUVE}● ${C_PINK}● ${C_PEACH}● ${C_GREEN}●${C_RESET}"
   box_rule "╰" "╯"
   if [[ "$DRY_RUN" -eq 1 ]]; then
     printf '\n  %s%s[DRY RUN]%s %sPreview mode — no system files will be modified.%s\n' \
@@ -91,7 +91,7 @@ print_banner() {
 
 usage() {
   cat <<EOF
-${C_BOLD}${C_TEAL}Signal Catppuccin Installer${C_RESET}
+${C_BOLD}${C_TEAL}Antenna for Signal Installer${C_RESET}
 
 ${C_BOLD}${C_LAVENDER}Usage:${C_RESET}
   sudo ./install.sh [OPTIONS]
@@ -228,8 +228,8 @@ step_preflight() {
     "$SCRIPT_DIR/catppuccin-presets.js"
     "$SCRIPT_DIR/asar_inject.py"
     "$SCRIPT_DIR/apply-theme.sh"
-    "$SCRIPT_DIR/systemd/signal-catppuccin.path"
-    "$SCRIPT_DIR/systemd/signal-catppuccin.service"
+    "$SCRIPT_DIR/systemd/antenna-for-signal.path"
+    "$SCRIPT_DIR/systemd/antenna-for-signal.service"
   )
   for f in "${required_files[@]}"; do
     if [[ ! -f "$f" ]]; then
@@ -250,6 +250,10 @@ step_install_files() {
     return 0
   fi
   install -d -m 0755 "$INSTALL_DIR" "$BACKUP_DIR"
+  if [[ ! -f "$BACKUP_DIR/app.asar.bak" && -f "/var/lib/signal-catppuccin/app.asar.bak" ]]; then
+    cp -p "/var/lib/signal-catppuccin/app.asar.bak" "$BACKUP_DIR/app.asar.bak"
+  fi
+  rm -rf "/usr/local/share/signal-catppuccin"
   install -m 0644 "$SCRIPT_DIR/custom.css" "$INSTALL_DIR/custom.css"
   install -m 0644 "$SCRIPT_DIR/catppuccin-presets.js" "$INSTALL_DIR/catppuccin-presets.js"
   install -m 0755 "$SCRIPT_DIR/asar_inject.py" "$INSTALL_DIR/asar_inject.py"
@@ -261,10 +265,13 @@ step_enable_systemd() {
     sleep 0.2
     return 0
   fi
-  install -m 0644 "$SCRIPT_DIR/systemd/signal-catppuccin.path" "$SYSTEMD_DIR/signal-catppuccin.path"
-  install -m 0644 "$SCRIPT_DIR/systemd/signal-catppuccin.service" "$SYSTEMD_DIR/signal-catppuccin.service"
+  systemctl disable --now signal-catppuccin.path 2>/dev/null || true
+  systemctl stop signal-catppuccin.service 2>/dev/null || true
+  rm -f "$SYSTEMD_DIR/signal-catppuccin.path" "$SYSTEMD_DIR/signal-catppuccin.service"
+  install -m 0644 "$SCRIPT_DIR/systemd/antenna-for-signal.path" "$SYSTEMD_DIR/antenna-for-signal.path"
+  install -m 0644 "$SCRIPT_DIR/systemd/antenna-for-signal.service" "$SYSTEMD_DIR/antenna-for-signal.service"
   systemctl daemon-reload
-  systemctl enable --now signal-catppuccin.path
+  systemctl enable --now antenna-for-signal.path
 }
 
 step_apply_theme() {
@@ -282,7 +289,7 @@ step_apply_theme() {
 print_banner
 
 run_step "1/4" "Checking prerequisites & source files" step_preflight
-run_step "2/4" "Installing theme assets & ASAR injector" step_install_files
+run_step "2/4" "Installing mod assets & ASAR injector" step_install_files
 run_step "3/4" "Enabling systemd Flatpak update watcher" step_enable_systemd
 run_step "4/4" "Patching & verifying Signal Desktop" step_apply_theme
 
@@ -294,9 +301,9 @@ echo ""
 box_rule "╭" "╮"
 box_row "${C_GREEN}${C_BOLD}Installation complete!${C_RESET} ${C_PINK}♥${C_RESET} ${C_SUBTEXT0}(Latte / Mocha)${C_RESET}"
 box_row ""
-box_row "${C_OVERLAY0}Assets:  ${C_TEXT}/usr/local/share/signal-catppuccin${C_RESET}"
-box_row "${C_OVERLAY0}Backup:  ${C_TEXT}/var/lib/signal-catppuccin${C_RESET}"
-box_row "${C_OVERLAY0}Watcher: ${C_TEAL}signal-catppuccin.path (auto-repatch)${C_RESET}"
+box_row "${C_OVERLAY0}Assets:  ${C_TEXT}/usr/local/share/antenna-for-signal${C_RESET}"
+box_row "${C_OVERLAY0}Backup:  ${C_TEXT}/var/lib/antenna-for-signal${C_RESET}"
+box_row "${C_OVERLAY0}Watcher: ${C_TEAL}antenna-for-signal.path (auto-repatch)${C_RESET}"
 box_row ""
 box_row "${C_LAVENDER}Next:    ${C_TEXT}Restart Signal Desktop to apply changes.${C_RESET}"
 box_row "${C_OVERLAY0}Palette: ${C_SUBTEXT0}Settings -> Appearance -> Chat Color${C_RESET}"

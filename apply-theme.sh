@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent Catppuccin theme injector for Signal Desktop (Flatpak).
+# Idempotent Antenna for Signal mod injector for Signal Desktop (Flatpak).
 # Safely backs up unpatched app.asar, injects custom.css + @import into
 # stylesheets/manifest.css, and atomically replaces app.asar to avoid
 # corrupting OSTree hardlinks.
@@ -12,7 +12,7 @@ SIGNAL_ASAR="${SIGNAL_ASAR:-/var/lib/flatpak/app/org.signal.Signal/current/activ
 CUSTOM_CSS="${CUSTOM_CSS:-$SCRIPT_DIR/custom.css}"
 PRESETS_JS="${PRESETS_JS:-$SCRIPT_DIR/catppuccin-presets.js}"
 ASAR_TOOL="${ASAR_TOOL:-$SCRIPT_DIR/asar_inject.py}"
-BACKUP_DIR="${BACKUP_DIR:-/var/lib/signal-catppuccin}"
+BACKUP_DIR="${BACKUP_DIR:-/var/lib/antenna-for-signal}"
 FORCE=0
 RESTORE=0
 
@@ -24,7 +24,7 @@ Options:
   --target <path>      Override target app.asar path
   --css <path>         Override custom.css path
   --presets-js <path>  Override catppuccin-presets.js path
-  --backup-dir <path>  Override backup directory (default: /var/lib/signal-catppuccin)
+  --backup-dir <path>  Override backup directory (default: /var/lib/antenna-for-signal)
   --force              Re-inject even if app.asar is already up to date
   --restore            Atomically restore app.asar from backup
   -h, --help           Show this help message
@@ -109,7 +109,7 @@ if [[ -f "$PRESETS_JS" ]]; then
 fi
 
 if [[ "$FORCE" -eq 0 ]] && python3 "$ASAR_TOOL" --check "$SIGNAL_ASAR" --css "$CUSTOM_CSS" "${PRESETS_ARGS[@]}"; then
-  echo "Signal Catppuccin theme is already up to date ($SIGNAL_ASAR)."
+  echo "Antenna for Signal is already up to date ($SIGNAL_ASAR)."
   exit 0
 fi
 
@@ -125,7 +125,7 @@ if ! python3 "$ASAR_TOOL" --is-patched "$SIGNAL_ASAR"; then
   echo "Saved clean upstream backup to $BACKUP_FILE"
 fi
 
-echo "Injecting Catppuccin theme into $SIGNAL_ASAR..."
+echo "Injecting Antenna for Signal into $SIGNAL_ASAR..."
 python3 "$ASAR_TOOL" --inject "$SIGNAL_ASAR" --css "$CUSTOM_CSS" "${PRESETS_ARGS[@]}"
 python3 "$ASAR_TOOL" --verify "$SIGNAL_ASAR"
 echo "Done. Restart Signal Desktop if it is currently running."

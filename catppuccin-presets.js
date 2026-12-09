@@ -1,16 +1,26 @@
 /* ==========================================================================
- * Signal Catppuccin — Native Chat Color Picker Presets & Theme Info
+ * Antenna for Signal — Chat Color Presets, Backgrounds & Desktop Mod
  * Author: venykrid
- * Repo:   https://github.com/venykrid/signal-catppuccin
+ * Repo:   https://github.com/venykrid/antenna-for-signal
  * Injects curated Catppuccin solid & gradient presets into Signal Desktop's
- * built-in Chat Color Picker and saves/selects them via Signal's native
- * custom chat color handlers (persisted & synced across devices).
+ * built-in Chat Color Picker (saving/selecting via Signal's native custom chat
+ * color handlers), plus chat backgrounds, theme customization, and UI mods.
  * ========================================================================== */
 (() => {
   'use strict';
 
-  if (window.__signalCatppuccinLoaded) return;
-  window.__signalCatppuccinLoaded = true;
+  if (window.__antennaForSignalLoaded) return;
+  window.__antennaForSignalLoaded = true;
+
+  function readStorageWithMigration(newKey, legacyKey) {
+    const current = window.localStorage.getItem(newKey);
+    if (current !== null) return current;
+    const legacy = window.localStorage.getItem(legacyKey);
+    if (legacy !== null) {
+      window.localStorage.setItem(newKey, legacy);
+    }
+    return legacy;
+  }
 
   const PRESETS = [
     // High-contrast Catppuccin Solids
@@ -207,7 +217,8 @@
   /* ------------------------------------------------------------------------
    * Catppuccin Chat Backgrounds (Global + Per-Chat, Blurred Behind Sidebar)
    * ------------------------------------------------------------------------ */
-  const BG_STORAGE_KEY = 'signal-catppuccin-bg-v1';
+  const BG_STORAGE_KEY = 'antenna-for-signal-bg-v1';
+  const LEGACY_BG_STORAGE_KEY = 'signal-catppuccin-bg-v1';
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const BG_PRESETS = [
@@ -246,7 +257,7 @@
       perChat: {},
     };
     try {
-      const raw = window.localStorage.getItem(BG_STORAGE_KEY);
+      const raw = readStorageWithMigration(BG_STORAGE_KEY, LEGACY_BG_STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       const out = {
@@ -1106,10 +1117,10 @@
   function createRepoLink() {
     const link = document.createElement('a');
     link.className = 'ctp-settings-note__link';
-    link.href = 'https://github.com/venykrid/signal-catppuccin';
+    link.href = 'https://github.com/venykrid/antenna-for-signal';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.title = 'github.com/venykrid/signal-catppuccin';
+    link.title = 'github.com/venykrid/antenna-for-signal';
     link.textContent = 'venykrid';
     link.appendChild(createExternalLinkIcon());
     return link;
@@ -1168,7 +1179,7 @@
       dot.className = 'ctp-settings-note__dot';
 
       const title = document.createElement('span');
-      title.textContent = 'Signal Catppuccin active';
+      title.textContent = 'Antenna for Signal active';
 
       const tag = document.createElement('span');
       tag.className = 'ctp-settings-note__tag';
@@ -1179,7 +1190,7 @@
       const sub = document.createElement('div');
       sub.className = 'ctp-welcome-note__sub';
       const byText = document.createElement('span');
-      byText.textContent = 'Theme by';
+      byText.textContent = 'Mod by';
       const hintText = document.createElement('span');
       hintText.textContent = '\u00b7 Customize in Appearance';
       sub.append(byText, createRepoLink(), hintText);
@@ -1229,7 +1240,7 @@
 
     const title = document.createElement('span');
     title.className = 'ctp-settings-note__title';
-    title.textContent = 'Signal Catppuccin';
+    title.textContent = 'Antenna for Signal';
 
     const tag = document.createElement('span');
     tag.className = 'ctp-settings-note__tag';
@@ -1240,7 +1251,7 @@
     const body = document.createElement('p');
     body.className = 'ctp-settings-note__body';
     body.textContent =
-      'Custom Catppuccin theme active — customize system sync, presets & component colors under Appearance \u2192 Theme, and chat bubbles & backgrounds under Appearance \u2192 Global Chat Color/Background.';
+      'Antenna for Signal mod active (Catppuccin colors by default) — customize system sync, presets & component colors under Appearance \u2192 Theme, and chat bubbles & backgrounds under Appearance \u2192 Global Chat Color/Background.';
 
     const footer = document.createElement('div');
     footer.className = 'ctp-settings-note__footer';
@@ -2313,7 +2324,8 @@
   /* ------------------------------------------------------------------------
    * Custom Theme & Component Color Settings Page (Replaces Native "Theme" Row)
    * ------------------------------------------------------------------------ */
-  const THEME_STORAGE_KEY = 'signal-catppuccin-theme-v1';
+  const THEME_STORAGE_KEY = 'antenna-for-signal-theme-v1';
+  const LEGACY_THEME_STORAGE_KEY = 'signal-catppuccin-theme-v1';
   const THEME_STYLE_ID = 'ctp-custom-theme-vars';
 
   const CTP_PALETTES = {
@@ -2481,7 +2493,7 @@
   function loadThemeConfig() {
     const fallback = { light: {}, dark: {} };
     try {
-      const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+      const raw = readStorageWithMigration(THEME_STORAGE_KEY, LEGACY_THEME_STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       const out = { light: {}, dark: {} };

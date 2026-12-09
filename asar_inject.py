@@ -27,17 +27,17 @@ PRESETS_SCRIPT_RE = re.compile(
     r'[ \t]*<script\s+src=["\']stylesheets/catppuccin-presets\.js["\'](?:\s+defer)?\s*></script>\r?\n?',
     re.IGNORECASE,
 )
-PRELOAD_START = "/*SIGNAL_CATPPUCCIN_PRESETS_START*/"
-PRELOAD_END = "/*SIGNAL_CATPPUCCIN_PRESETS_END*/"
+PRELOAD_START = "/*ANTENNA_FOR_SIGNAL_START*/"
+PRELOAD_END = "/*ANTENNA_FOR_SIGNAL_END*/"
 PRELOAD_BLOCK_RE = re.compile(
-    r"\r?\n?/\*SIGNAL_CATPPUCCIN_PRESETS_START\*/.*?/\*SIGNAL_CATPPUCCIN_PRESETS_END\*/",
+    r"\r?\n?/\*(?:ANTENNA_FOR_SIGNAL|SIGNAL_CATPPUCCIN_PRESETS)_START\*/.*?/\*(?:ANTENNA_FOR_SIGNAL|SIGNAL_CATPPUCCIN_PRESETS)_END\*/",
     re.DOTALL,
 )
 PRELOAD_TAIL_RE = re.compile(
     r"(\r?\n)?(\}\)\s*(?:\r?\n//# sourceURL=[^\r\n]*)?\s*)$"
 )
 PRELOAD_VERIFIED_TAIL_RE = re.compile(
-    r"/\*SIGNAL_CATPPUCCIN_PRESETS_END\*/\r?\n\}\)\s*(?:\r?\n//# sourceURL=[^\r\n]*)?\s*$"
+    r"/\*ANTENNA_FOR_SIGNAL_END\*/\r?\n\}\)\s*(?:\r?\n//# sourceURL=[^\r\n]*)?\s*$"
 )
 
 
@@ -412,7 +412,7 @@ def inject_asar(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Inject or verify Catppuccin CSS in Signal app.asar")
+    parser = argparse.ArgumentParser(description="Inject or verify Antenna for Signal assets in Signal app.asar")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Exit 0 if ASAR matches CSS and import")
     mode.add_argument("--is-patched", action="store_true", help="Exit 0 if ASAR already has custom.css")
