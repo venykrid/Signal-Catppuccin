@@ -1,6 +1,6 @@
 [Unit]
 Description=Watch Signal Desktop Flatpak app.asar for updates
-Documentation=https://github.com/venykrid/antenna-for-signal
+Documentation=https://github.com/venykrid/antenna-signal
 
 [Path]
 PathChanged=/var/lib/flatpak/app/org.signal.Signal/current/active

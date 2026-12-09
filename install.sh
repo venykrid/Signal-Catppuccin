@@ -79,7 +79,7 @@ print_banner() {
   box_rule "╭" "╮"
   box_row "${C_TEAL}    (( * ))  ${C_RESET}  ${C_BOLD}${C_TEAL}Antenna for Signal${C_RESET}"
   box_row "${C_MAUVE}   /\\__${C_TEAL}|${C_MAUVE}__/\\ ${C_RESET}  ${C_TEXT}Desktop Mod · Catppuccin Latte / Mocha${C_RESET}"
-  box_row "${C_MAUVE}  (=  ${C_PINK}^.^${C_MAUVE}  =)${C_RESET}  ${C_SUBTEXT0}by ${C_SAPPHIRE}venykrid${C_SUBTEXT0} · github.com/venykrid/antenna-for-signal${C_RESET}"
+  box_row "${C_MAUVE}  (=  ${C_PINK}^.^${C_MAUVE}  =)${C_RESET}  ${C_SUBTEXT0}by ${C_SAPPHIRE}venykrid${C_SUBTEXT0} · github.com/venykrid/antenna-signal${C_RESET}"
   box_row "${C_MAUVE}   (\")___(\") ${C_RESET}  ${C_TEAL}● ${C_SAPPHIRE}● ${C_LAVENDER}● ${C_MAUVE}● ${C_PINK}● ${C_PEACH}● ${C_GREEN}●${C_RESET}"
   box_rule "╰" "╯"
   if [[ "$DRY_RUN" -eq 1 ]]; then

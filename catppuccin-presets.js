@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Antenna for Signal — Chat Color Presets, Backgrounds & Desktop Mod
  * Author: venykrid
- * Repo:   https://github.com/venykrid/antenna-for-signal
+ * Repo:   https://github.com/venykrid/antenna-signal
  * Injects curated Catppuccin solid & gradient presets into Signal Desktop's
  * built-in Chat Color Picker (saving/selecting via Signal's native custom chat
  * color handlers), plus chat backgrounds, theme customization, and UI mods.
@@ -1117,10 +1117,10 @@
   function createRepoLink() {
     const link = document.createElement('a');
     link.className = 'ctp-settings-note__link';
-    link.href = 'https://github.com/venykrid/antenna-for-signal';
+    link.href = 'https://github.com/venykrid/antenna-signal';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.title = 'github.com/venykrid/antenna-for-signal';
+    link.title = 'github.com/venykrid/antenna-signal';
     link.textContent = 'venykrid';
     link.appendChild(createExternalLinkIcon());
     return link;

@@ -1,6 +1,6 @@
 # Antenna for Signal — Agent Guide (`AGENTS.md`)
 
-Guide for AI coding agents working on, updating, or adapting **Antenna for Signal** (`venykrid`, `https://github.com/venykrid/antenna-for-signal`) — especially when Signal Desktop ships a UI/ASAR update.
+Guide for AI coding agents working on, updating, or adapting **Antenna for Signal** (`venykrid`, `https://github.com/venykrid/antenna-signal`) — especially when Signal Desktop ships a UI/ASAR update.
 
 ---
 
