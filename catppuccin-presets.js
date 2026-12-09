@@ -1181,7 +1181,7 @@
       const byText = document.createElement('span');
       byText.textContent = 'Theme by';
       const hintText = document.createElement('span');
-      hintText.textContent = '\u00b7 Customize in Chat Color';
+      hintText.textContent = '\u00b7 Customize in Appearance';
       sub.append(byText, createRepoLink(), hintText);
 
       note.append(row, sub);
@@ -1240,7 +1240,7 @@
     const body = document.createElement('p');
     body.className = 'ctp-settings-note__body';
     body.textContent =
-      'Custom Catppuccin theme active — syncs automatically with your system light/dark mode. Catppuccin chat bubble presets are available under Appearance \u2192 Chat Color.';
+      'Custom Catppuccin theme active — customize system sync, presets & component colors under Appearance \u2192 Theme, and chat bubbles & backgrounds under Appearance \u2192 Global Chat Color/Background.';
 
     const footer = document.createElement('div');
     footer.className = 'ctp-settings-note__footer';
@@ -1792,7 +1792,6 @@
           setTimeout(() => {
             ghost.remove();
           }, 210);
-          }, 115);
         }
         pendingSettingsExit = null;
 
@@ -1855,6 +1854,2090 @@
     return matches;
   }
 
+  /* ------------------------------------------------------------------------
+   * Reply Menu Slide-In/Out & Outgoing Message Send Animation
+   * ------------------------------------------------------------------------ */
+  const quoteHeights = typeof WeakMap === 'function' ? new WeakMap() : null;
+  const observedQuotes = typeof WeakSet === 'function' ? new WeakSet() : null;
+  const animatedSentMessages = typeof WeakSet === 'function' ? new WeakSet() : null;
+  let lastTrackedConvId = null;
+  let convOpenedAt = Date.now();
+  let lastSendIntentAt = 0;
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        event.key === 'Enter' &&
+        !event.shiftKey &&
+        !event.isComposing &&
+        event.target?.closest?.('.ConversationView__composition-area')
+      ) {
+        lastSendIntentAt = Date.now();
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (event.target?.closest?.('.ConversationView__composition-area button')) {
+        lastSendIntentAt = Date.now();
+      }
+    },
+    true
+  );
+
+  function trackConversationSwitch() {
+    const convId = getActiveConversationId();
+    if (convId !== lastTrackedConvId) {
+      lastTrackedConvId = convId;
+      convOpenedAt = Date.now();
+    }
+  }
+
+  function observeQuoteHeight(quoteEl) {
+    if (!quoteEl || !quoteEl.isConnected) return;
+    const h = Math.ceil(quoteEl.scrollHeight || quoteEl.getBoundingClientRect().height || 0);
+    if (h > 0 && quoteHeights) {
+      quoteHeights.set(quoteEl, h);
+    }
+    if (observedQuotes && typeof ResizeObserver === 'function' && !observedQuotes.has(quoteEl)) {
+      observedQuotes.add(quoteEl);
+      const ro = new ResizeObserver(() => {
+        if (!quoteEl.isConnected || quoteEl.hasAttribute('data-ctp-quote-entering')) return;
+        const nextH = Math.ceil(quoteEl.scrollHeight || quoteEl.getBoundingClientRect().height || 0);
+        if (nextH > 0 && quoteHeights) {
+          quoteHeights.set(quoteEl, nextH);
+        }
+      });
+      ro.observe(quoteEl);
+    }
+  }
+
+  function syncQuoteObservers() {
+    document
+      .querySelectorAll('.ConversationView__composition-area .quote-wrapper:not(.ctp-exit-ghost)')
+      .forEach(observeQuoteHeight);
+  }
+
+  function findMessageRowProps(bubbleEl) {
+    const msgRoot = bubbleEl.closest('.module-message') || bubbleEl;
+    let fiber = getFiber(msgRoot) || getFiber(bubbleEl);
+    let depth = 0;
+    while (fiber && depth < 35) {
+      const props = fiber.memoizedProps;
+      if (props && props.direction === 'outgoing') {
+        return props;
+      }
+      fiber = fiber.return;
+      depth += 1;
+    }
+    return null;
+  }
+
+  function isNearTimelineBottom(bubbleEl) {
+    const msgRow = bubbleEl.closest('.module-message');
+    const timelineList = msgRow?.closest('.module-timeline__messages');
+    if (!msgRow || !timelineList) return false;
+    const rows = timelineList.querySelectorAll('.module-message');
+    const len = rows.length;
+    if (len === 0) return false;
+    return rows[len - 1] === msgRow || (len >= 2 && rows[len - 2] === msgRow);
+  }
+
+  function maybeAnimateSendingBubble(bubbleEl) {
+    if (
+      prefersReducedMotion() ||
+      !bubbleEl ||
+      !bubbleEl.isConnected ||
+      !bubbleEl.closest('.ConversationView__timeline') ||
+      bubbleEl.classList.contains('module-message__container--sticker-like') ||
+      bubbleEl.classList.contains('module-message__container--emoji') ||
+      bubbleEl.classList.contains('module-message__container--deleted-for-everyone') ||
+      (animatedSentMessages && animatedSentMessages.has(bubbleEl))
+    ) {
+      return;
+    }
+
+    trackConversationSwitch();
+    if (Date.now() - convOpenedAt < 350) return;
+    if (!isNearTimelineBottom(bubbleEl)) return;
+
+    const props = findMessageRowProps(bubbleEl);
+    const isSending = props?.status === 'sending';
+    const isJustSent =
+      typeof props?.timestamp === 'number' && Math.abs(Date.now() - props.timestamp) < 8000;
+    const hasRecentIntent = Date.now() - lastSendIntentAt < 2500;
+    if (!isSending && !isJustSent && !hasRecentIntent) return;
+
+    if (animatedSentMessages) animatedSentMessages.add(bubbleEl);
+    bubbleEl.setAttribute('data-ctp-sending', 'true');
+
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      bubbleEl.setAttribute('data-ctp-sending', 'done');
+      bubbleEl.removeEventListener('animationend', onAnimEnd);
+    };
+    const onAnimEnd = (event) => {
+      if (event.target === bubbleEl && event.animationName === 'ctp-msg-send-rise') {
+        cleanup();
+      }
+    };
+    bubbleEl.addEventListener('animationend', onAnimEnd);
+    setTimeout(cleanup, 480);
+  }
+
+  function handleAddedNodes(mutations) {
+    if (!document.body) return;
+    trackConversationSwitch();
+
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.classList.contains('ctp-exit-ghost') || node.closest?.('.ctp-exit-ghost')) {
+          continue;
+        }
+
+        // 1. Reply menu quote bar slide-in
+        const quotes = [];
+        if (node.matches('.quote-wrapper') && node.closest('.ConversationView__composition-area')) {
+          quotes.push(node);
+        } else if (
+          mutation.target?.closest?.('.ConversationView__composition-area') ||
+          node.querySelector?.('.ConversationView__composition-area .quote-wrapper')
+        ) {
+          node.querySelectorAll('.quote-wrapper').forEach((q) => {
+            if (q.closest('.ConversationView__composition-area')) quotes.push(q);
+          });
+        }
+        for (const quoteEl of quotes) {
+          const col = quoteEl.closest('.CompositionArea__row--column');
+          if (col) {
+            col.querySelectorAll(':scope > .ctp-quote-exit-ghost').forEach((g) => g.remove());
+          }
+          observeQuoteHeight(quoteEl);
+          if (!prefersReducedMotion()) {
+            const h = quoteHeights?.get(quoteEl) || Math.ceil(quoteEl.scrollHeight || 56);
+            quoteEl.style.setProperty('--ctp-quote-height', `${h}px`);
+            quoteEl.removeAttribute('data-ctp-quote-entering');
+            void quoteEl.offsetWidth;
+            quoteEl.setAttribute('data-ctp-quote-entering', 'true');
+            let done = false;
+            const finishQuoteIn = () => {
+              if (done) return;
+              done = true;
+              quoteEl.removeAttribute('data-ctp-quote-entering');
+              quoteEl.removeEventListener('animationend', onQuoteAnimEnd);
+            };
+            const onQuoteAnimEnd = (ev) => {
+              if (ev.target === quoteEl && ev.animationName === 'ctp-quote-slide-in') {
+                finishQuoteIn();
+              }
+            };
+            quoteEl.addEventListener('animationend', onQuoteAnimEnd);
+            setTimeout(finishQuoteIn, 195);
+          }
+        }
+
+        // 2. Newly sent outgoing message emerging from behind compose box
+        if (!prefersReducedMotion()) {
+          const outgoingBubbles = findRemovedMatches(node, '.module-message__container--outgoing');
+          for (const bubble of outgoingBubbles) {
+            maybeAnimateSendingBubble(bubble);
+          }
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Active Chat Color / Gradient Sync (Header Title, Compose Glow, Sidebar)
+   * ------------------------------------------------------------------------ */
+  const SIGNAL_SOLID_PRESETS = {
+    crimson: '#cf163e',
+    vermilion: '#c73f0a',
+    burlap: '#6f6a58',
+    forest: '#3b7845',
+    wintergreen: '#1d8663',
+    teal: '#077d92',
+    blue: '#336ba3',
+    indigo: '#6058ca',
+    violet: '#9932c8',
+    plum: '#aa377a',
+    taupe: '#8f616a',
+    steel: '#71717f',
+  };
+
+  const SIGNAL_GRADIENT_PRESETS = {
+    ultramarine: { deg: 180, start: '#0552f0', end: '#2c6bed' },
+    basil: { deg: 180, start: '#2f9373', end: '#077343' },
+    ember: { deg: 168, start: '#e57c00', end: '#5e0000' },
+    fluorescent: { deg: 192, start: '#ec13dd', end: '#1b36c6' },
+    infrared: { deg: 192, start: '#f65560', end: '#442ced' },
+    lagoon: { deg: 180, start: '#004066', end: '#32867d' },
+    midnight: { deg: 180, start: '#2c2c3a', end: '#787891' },
+    sea: { deg: 180, start: '#498fd4', end: '#2c66a0' },
+    sublime: { deg: 180, start: '#6281d5', end: '#974460' },
+    tangerine: { deg: 192, start: '#db7133', end: '#911231' },
+  };
+
+  function argbIntToHex(num) {
+    const rgb = (num >>> 0) & 0xffffff;
+    return `#${rgb.toString(16).padStart(6, '0')}`;
+  }
+
+  function hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+    const n = parseInt(clean, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function rgbToHex(r, g, b) {
+    const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    return (
+      '#' +
+      [clamp(r), clamp(g), clamp(b)]
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('')
+    );
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+      else if (max === gn) h = (bn - rn) / d + 2;
+      else h = (rn - gn) / d + 4;
+      h /= 6;
+    }
+    return { h, s, l };
+  }
+
+  function hslToHex(h, s, l) {
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return rgbToHex(v, v, v);
+    }
+    const hue2rgb = (p, q, t) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    return rgbToHex(
+      hue2rgb(p, q, h + 1 / 3) * 255,
+      hue2rgb(p, q, h) * 255,
+      hue2rgb(p, q, h - 1 / 3) * 255
+    );
+  }
+
+  function ensureReadableTextHex(hex, isDark) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    if (isDark && l < 0.6) {
+      const nextL = 0.62 + (l / 0.6) * 0.1;
+      return hslToHex(h, s, nextL);
+    }
+    if (!isDark && l > 0.48) {
+      const nextL = 0.36 + ((l - 0.48) / 0.52) * 0.1;
+      return hslToHex(h, s, nextL);
+    }
+    return hex;
+  }
+
+  function parseCssColorToHex(cssColor) {
+    if (!cssColor) return null;
+    const trimmed = cssColor.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.toLowerCase();
+    if (/^#[0-9a-fA-F]{8}$/.test(trimmed)) return `#${trimmed.slice(1, 7).toLowerCase()}`;
+    const rgbMatch = trimmed.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (rgbMatch) {
+      return rgbToHex(Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3]));
+    }
+    return null;
+  }
+
+  function resolveBubbleColorSpec(bubbleColor, customChatColors) {
+    if (!bubbleColor) return null;
+    if (bubbleColor.bubbleColorPreset != null) {
+      const name = bubbleColor.bubbleColorPreset;
+      if (SIGNAL_SOLID_PRESETS[name]) {
+        const hex = SIGNAL_SOLID_PRESETS[name];
+        return { isGradient: false, cssBg: hex, start: hex, end: hex, deg: 135 };
+      }
+      if (SIGNAL_GRADIENT_PRESETS[name]) {
+        const g = SIGNAL_GRADIENT_PRESETS[name];
+        return {
+          isGradient: true,
+          cssBg: `linear-gradient(${g.deg}deg, ${g.start}, ${g.end})`,
+          start: g.start,
+          end: g.end,
+          deg: g.deg,
+        };
+      }
+    }
+    if (bubbleColor.customChatColorId != null && Array.isArray(customChatColors)) {
+      const found = customChatColors.find((item) => item.id === bubbleColor.customChatColorId);
+      const col = found?.color;
+      if (col) {
+        if (col.solid != null) {
+          const hex = argbIntToHex(col.solid);
+          return { isGradient: false, cssBg: hex, start: hex, end: hex, deg: 135 };
+        }
+        if (col.gradient) {
+          const start = argbIntToHex(col.gradient.start);
+          const end = argbIntToHex(col.gradient.end);
+          const deg = ((270 - (col.gradient.angle || 0)) % 360 + 360) % 360;
+          return {
+            isGradient: true,
+            cssBg: `linear-gradient(${deg}deg, ${start}, ${end})`,
+            start,
+            end,
+            deg,
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  function resolveActiveChatColor() {
+    const convId = getActiveConversationId();
+    if (!convId) return null;
+
+    try {
+      const state = window.reduxStore?.getState?.();
+      if (state) {
+        const conv = state.conversations?.conversationLookup?.[convId];
+        const customColors = state.chatColors?.customChatColors || [];
+        const defaultColor = state.account?.defaultBubbleColor;
+        const spec =
+          resolveBubbleColorSpec(conv?.bubbleColor, customColors) ||
+          resolveBubbleColorSpec(defaultColor, customColors) ||
+          resolveBubbleColorSpec({ bubbleColorPreset: 'ultramarine' }, customColors);
+        if (spec) return spec;
+      }
+    } catch (_err) {}
+
+    // DOM fallback: inspect inline --module-message__container-bg on outgoing bubbles
+    const outgoing = document.querySelectorAll(
+      '.Inbox__conversation-stack .module-message__container--outgoing'
+    );
+    const lastBubble = outgoing[outgoing.length - 1];
+    if (lastBubble) {
+      const rawBg = lastBubble.style.getPropertyValue('--module-message__container-bg')?.trim();
+      if (rawBg) {
+        const gradMatch = rawBg.match(
+          /linear-gradient\(\s*([-0-9.]+)deg\s*,\s*(#[0-9a-fA-F]{6,8}|rgba?\([^)]+\))\s*,\s*(#[0-9a-fA-F]{6,8}|rgba?\([^)]+\))/i
+        );
+        if (gradMatch) {
+          const start = parseCssColorToHex(gradMatch[2]) || '#179299';
+          const end = parseCssColorToHex(gradMatch[3]) || start;
+          return {
+            isGradient: true,
+            cssBg: `linear-gradient(${gradMatch[1]}deg, ${start}, ${end})`,
+            start,
+            end,
+            deg: Number(gradMatch[1]) || 135,
+          };
+        }
+        const solid = parseCssColorToHex(rawBg);
+        if (solid) {
+          return { isGradient: false, cssBg: solid, start: solid, end: solid, deg: 135 };
+        }
+      }
+    }
+    return null;
+  }
+
+  let lastChatColorSig = null;
+
+  function syncActiveChatColor() {
+    if (!document.body) return;
+    const isDark = document.body.classList.contains('dark-theme');
+    const resolved = resolveActiveChatColor();
+    const sig = resolved
+      ? `${isDark ? 'd' : 'l'}|${resolved.isGradient ? 'g' : 's'}|${resolved.cssBg}`
+      : 'none';
+    if (sig === lastChatColorSig) return;
+    lastChatColorSig = sig;
+
+    if (!resolved) {
+      document.body.removeAttribute('data-ctp-chat-color');
+      document.body.removeAttribute('data-ctp-chat-gradient');
+      [
+        '--ctp-chat-bg',
+        '--ctp-chat-start',
+        '--ctp-chat-end',
+        '--ctp-chat-title-color',
+        '--ctp-chat-title-gradient',
+      ].forEach((prop) => document.body.style.removeProperty(prop));
+      return;
+    }
+
+    const titleStart = ensureReadableTextHex(resolved.start, isDark);
+    const titleEnd = ensureReadableTextHex(resolved.end, isDark);
+
+    document.body.dataset.ctpChatColor = 'active';
+    document.body.dataset.ctpChatGradient = resolved.isGradient ? 'true' : 'false';
+    document.body.style.setProperty('--ctp-chat-bg', resolved.cssBg);
+    document.body.style.setProperty('--ctp-chat-start', resolved.start);
+    document.body.style.setProperty('--ctp-chat-end', resolved.end);
+    document.body.style.setProperty('--ctp-chat-title-color', titleStart);
+    document.body.style.setProperty(
+      '--ctp-chat-title-gradient',
+      `linear-gradient(105deg, ${titleStart}, ${titleEnd})`
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+   * Custom Theme & Component Color Settings Page (Replaces Native "Theme" Row)
+   * ------------------------------------------------------------------------ */
+  const THEME_STORAGE_KEY = 'signal-catppuccin-theme-v1';
+  const THEME_STYLE_ID = 'ctp-custom-theme-vars';
+
+  const CTP_PALETTES = {
+    light: [
+      { id: 'rosewater', name: 'Rosewater', hex: '#dc8a78' },
+      { id: 'flamingo', name: 'Flamingo', hex: '#dd7878' },
+      { id: 'pink', name: 'Pink', hex: '#ea76cb' },
+      { id: 'mauve', name: 'Mauve', hex: '#8839ef' },
+      { id: 'red', name: 'Red', hex: '#d20f39' },
+      { id: 'maroon', name: 'Maroon', hex: '#e64553' },
+      { id: 'peach', name: 'Peach', hex: '#fe640b' },
+      { id: 'yellow', name: 'Yellow', hex: '#df8e1d' },
+      { id: 'green', name: 'Green', hex: '#40a02b' },
+      { id: 'teal', name: 'Teal', hex: '#179299' },
+      { id: 'sky', name: 'Sky', hex: '#04a5e5' },
+      { id: 'sapphire', name: 'Sapphire', hex: '#209fb5' },
+      { id: 'blue', name: 'Blue', hex: '#1e66f5' },
+      { id: 'lavender', name: 'Lavender', hex: '#7287fd' },
+      { id: 'text', name: 'Text', hex: '#4c4f69' },
+      { id: 'subtext0', name: 'Subtext 0', hex: '#6c6f85' },
+      { id: 'overlay0', name: 'Overlay 0', hex: '#9ca0b0' },
+      { id: 'surface1', name: 'Surface 1', hex: '#bcc0cc' },
+      { id: 'surface0', name: 'Surface 0', hex: '#ccd0da' },
+      { id: 'base', name: 'Base', hex: '#eff1f5' },
+      { id: 'mantle', name: 'Mantle', hex: '#e6e9ef' },
+      { id: 'crust', name: 'Crust', hex: '#dce0e8' },
+    ],
+    dark: [
+      { id: 'rosewater', name: 'Rosewater', hex: '#f5e0dc' },
+      { id: 'flamingo', name: 'Flamingo', hex: '#f2cdcd' },
+      { id: 'pink', name: 'Pink', hex: '#f5c2e7' },
+      { id: 'mauve', name: 'Mauve', hex: '#cba6f7' },
+      { id: 'red', name: 'Red', hex: '#f38ba8' },
+      { id: 'maroon', name: 'Maroon', hex: '#eba0ac' },
+      { id: 'peach', name: 'Peach', hex: '#fab387' },
+      { id: 'yellow', name: 'Yellow', hex: '#f9e2af' },
+      { id: 'green', name: 'Green', hex: '#a6e3a1' },
+      { id: 'teal', name: 'Teal', hex: '#94e2d5' },
+      { id: 'sky', name: 'Sky', hex: '#89dceb' },
+      { id: 'sapphire', name: 'Sapphire', hex: '#74c7ec' },
+      { id: 'blue', name: 'Blue', hex: '#89b4fa' },
+      { id: 'lavender', name: 'Lavender', hex: '#b4befe' },
+      { id: 'text', name: 'Text', hex: '#cdd6f4' },
+      { id: 'subtext0', name: 'Subtext 0', hex: '#a6adc8' },
+      { id: 'overlay0', name: 'Overlay 0', hex: '#6c7086' },
+      { id: 'surface1', name: 'Surface 1', hex: '#45475a' },
+      { id: 'surface0', name: 'Surface 0', hex: '#313244' },
+      { id: 'base', name: 'Base', hex: '#1e1e2e' },
+      { id: 'mantle', name: 'Mantle', hex: '#181825' },
+      { id: 'crust', name: 'Crust', hex: '#11111b' },
+    ],
+  };
+
+  const THEME_COMPONENT_GROUPS = [
+    {
+      title: 'Surfaces',
+      items: [
+        {
+          key: 'base',
+          label: 'App Background',
+          desc: 'Main chat timeline & window canvas',
+          defaults: { light: '#eff1f5', dark: '#1e1e2e' },
+        },
+        {
+          key: 'mantle',
+          label: 'Sidebar, Header & Composer',
+          desc: 'Floating panels, menus & dialogs',
+          defaults: { light: '#e6e9ef', dark: '#181825' },
+        },
+        {
+          key: 'crust',
+          label: 'Navigation Rail',
+          desc: 'Far-left icon rail & media frames',
+          defaults: { light: '#dce0e8', dark: '#11111b' },
+        },
+        {
+          key: 'surface0',
+          label: 'Elevated Cards & Controls',
+          desc: 'Buttons, chips, toggles & inputs',
+          defaults: { light: '#ccd0da', dark: '#313244' },
+        },
+      ],
+    },
+    {
+      title: 'Text & Borders',
+      items: [
+        {
+          key: 'text',
+          label: 'Primary Text',
+          desc: 'Message copy, labels & headings',
+          defaults: { light: '#4c4f69', dark: '#cdd6f4' },
+        },
+        {
+          key: 'subtext0',
+          label: 'Secondary Text',
+          desc: 'Timestamps, previews & descriptions',
+          defaults: { light: '#6c6f85', dark: '#a6adc8' },
+        },
+        {
+          key: 'border',
+          label: 'Borders & Dividers',
+          desc: 'Panel outlines & hairline separators',
+          defaults: { light: '#4c4f69', dark: '#9399b2' },
+        },
+      ],
+    },
+    {
+      title: 'Accents & Components',
+      items: [
+        {
+          key: 'accent',
+          label: 'Primary Accent',
+          desc: 'Switches, badges, focus rings & default bubbles',
+          defaults: { light: '#179299', dark: '#94e2d5' },
+        },
+        {
+          key: 'navActive',
+          label: 'Navigation Rail Active Tab',
+          desc: 'Selected tab pill in the left rail',
+          defaults: { light: '#8839ef', dark: '#cba6f7' },
+        },
+        {
+          key: 'sidebarTitle',
+          label: 'Sidebar Header Title',
+          desc: 'Chats / Calls / Stories header text',
+          defaults: { light: '#7287fd', dark: '#b4befe' },
+        },
+        {
+          key: 'incomingBubble',
+          label: 'Incoming Message Bubble',
+          desc: 'Background of received message bubbles',
+          defaults: { light: '#dce0e8', dark: '#313244' },
+        },
+        {
+          key: 'reactions',
+          label: 'Reactions Highlight',
+          desc: 'Active reaction pills & quick-picker border',
+          defaults: { light: '#ea76cb', dark: '#f5c2e7' },
+        },
+        {
+          key: 'pinned',
+          label: 'Pinned Messages Accent',
+          desc: 'Floating pinned banner border & link',
+          defaults: { light: '#fe640b', dark: '#fab387' },
+        },
+      ],
+    },
+  ];
+
+  const VALID_COMPONENT_KEYS = new Set(
+    THEME_COMPONENT_GROUPS.flatMap((g) => g.items.map((item) => item.key))
+  );
+
+  function normalizeHex(raw) {
+    if (typeof raw !== 'string') return null;
+    let s = raw.trim();
+    if (!s.startsWith('#')) s = `#${s}`;
+    if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+      s = `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+    }
+    if (!/^#[0-9a-fA-F]{6}$/.test(s)) return null;
+    return s.toLowerCase();
+  }
+
+  function loadThemeConfig() {
+    const fallback = { light: {}, dark: {} };
+    try {
+      const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      const out = { light: {}, dark: {} };
+      ['light', 'dark'].forEach((mode) => {
+        const src = parsed?.[mode];
+        if (src && typeof src === 'object') {
+          Object.keys(src).forEach((k) => {
+            if (!VALID_COMPONENT_KEYS.has(k)) return;
+            const hex = normalizeHex(src[k]);
+            if (hex) out[mode][k] = hex;
+          });
+        }
+      });
+      return out;
+    } catch (_err) {
+      return fallback;
+    }
+  }
+
+  function saveThemeConfig(cfg) {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(cfg));
+    } catch (_err) {}
+  }
+
+  function shiftHexLightness(hex, deltaL) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    return hslToHex(h, s, Math.max(0.08, Math.min(0.94, l + deltaL)));
+  }
+
+  function getComponentSurfaceShade(hex, isDark) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return hex;
+    const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    if (isDark) {
+      return hslToHex(h, Math.min(1, s * 0.85), Math.max(0.24, Math.min(0.42, l * 0.56)));
+    }
+    return hslToHex(h, s, Math.min(0.42, l));
+  }
+
+  function buildThemeCssRulesForMode(mode, overrides) {
+    const entries = Object.entries(overrides || {});
+    if (entries.length === 0) return '';
+    const isDark = mode === 'dark';
+    const decls = [];
+
+    for (const [key, hex] of entries) {
+      const rgb = hexToRgb(hex);
+      const rgbStr = rgb ? `${rgb.r} ${rgb.g} ${rgb.b}` : null;
+      switch (key) {
+        case 'base':
+          decls.push(`--ctp-base: ${hex};`);
+          break;
+        case 'mantle':
+          decls.push(`--ctp-mantle: ${hex};`);
+          if (!isDark) {
+            decls.push(`--axo-color-surface-card: ${hex};`);
+          }
+          break;
+        case 'crust':
+          decls.push(`--ctp-crust: ${hex};`);
+          break;
+        case 'surface0': {
+          const surface1 = shiftHexLightness(hex, isDark ? 0.06 : -0.05);
+          const surface2 = shiftHexLightness(hex, isDark ? 0.12 : -0.1);
+          decls.push(`--ctp-surface0: ${hex};`);
+          decls.push(`--ctp-surface1: ${surface1};`);
+          decls.push(`--ctp-surface2: ${surface2};`);
+          if (isDark) {
+            decls.push(`--axo-color-surface-card: ${hex};`);
+          }
+          decls.push(`--axo-color-fill-control: ${isDark && rgbStr ? `rgb(${rgbStr} / 0.72)` : hex};`);
+          break;
+        }
+        case 'text':
+          decls.push(`--ctp-text: ${hex};`);
+          break;
+        case 'subtext0': {
+          const subtext1 = shiftHexLightness(hex, isDark ? 0.07 : -0.06);
+          const overlay1 = shiftHexLightness(hex, isDark ? -0.1 : 0.1);
+          const overlay0 = shiftHexLightness(hex, isDark ? -0.16 : 0.16);
+          decls.push(`--ctp-subtext0: ${hex};`);
+          decls.push(`--ctp-subtext1: ${subtext1};`);
+          decls.push(`--ctp-overlay1: ${overlay1};`);
+          decls.push(`--ctp-overlay0: ${overlay0};`);
+          break;
+        }
+        case 'border':
+          if (rgbStr) {
+            decls.push(`--axo-color-border-primary: rgb(${rgbStr} / ${isDark ? '0.22' : '0.18'});`);
+            decls.push(`--axo-color-border-secondary: rgb(${rgbStr} / ${isDark ? '0.32' : '0.28'});`);
+          }
+          break;
+        case 'accent': {
+          const surface = getComponentSurfaceShade(hex, isDark);
+          const surfacePressed = shiftHexLightness(surface, isDark ? 0.06 : -0.05);
+          const pressed = shiftHexLightness(hex, isDark ? 0.06 : -0.05);
+          decls.push(`--ctp-accent: ${hex};`);
+          decls.push(`--ctp-accent-pressed: ${pressed};`);
+          decls.push(`--ctp-accent-surface: ${surface};`);
+          decls.push(`--ctp-accent-surface-pressed: ${surfacePressed};`);
+          decls.push(`--axo-color-fill-accent-bright: ${hex};`);
+          decls.push(`--axo-color-fill-accent-bright-pressed: ${pressed};`);
+          break;
+        }
+        case 'navActive':
+          decls.push(`--ctp-nav-active: ${hex};`);
+          if (rgbStr) {
+            decls.push(`--ctp-nav-active-tint: rgb(${rgbStr} / ${isDark ? '0.25' : '0.22'});`);
+          }
+          break;
+        case 'sidebarTitle':
+          decls.push(`--ctp-sidebar-title: ${hex};`);
+          break;
+        case 'incomingBubble':
+          decls.push(`--ctp-incoming-bg: ${hex};`);
+          break;
+        case 'reactions':
+          decls.push(`--ctp-reactions-accent: ${hex};`);
+          if (rgbStr) {
+            decls.push(`--ctp-reactions-tint: rgb(${rgbStr} / 0.16);`);
+            decls.push(`--ctp-reactions-tint-pressed: rgb(${rgbStr} / 0.24);`);
+          }
+          break;
+        case 'pinned':
+          decls.push(`--ctp-pinned-accent: ${hex};`);
+          break;
+      }
+    }
+
+    if (decls.length === 0) return '';
+    const selector =
+      mode === 'light'
+        ? 'html body.light-theme.light-theme'
+        : 'html body.dark-theme.dark-theme';
+    return `${selector} {\n  ${decls.join('\n  ')}\n}`;
+  }
+
+  let lastThemeCssText = null;
+
+  function applyCustomThemeOverrides() {
+    const cfg = loadThemeConfig();
+    const cssText = [
+      buildThemeCssRulesForMode('light', cfg.light),
+      buildThemeCssRulesForMode('dark', cfg.dark),
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    if (cssText === lastThemeCssText) return;
+    lastThemeCssText = cssText;
+
+    let styleEl = document.getElementById(THEME_STYLE_ID);
+    if (!cssText) {
+      if (styleEl) styleEl.remove();
+      return;
+    }
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = THEME_STYLE_ID;
+      (document.head || document.documentElement).appendChild(styleEl);
+    }
+    styleEl.textContent = cssText;
+  }
+
+  // Apply immediately on preload evaluation before body renders
+  applyCustomThemeOverrides();
+
+  function getActiveDisplayMode() {
+    if (document.body?.classList.contains('light-theme')) return 'light';
+    if (document.body?.classList.contains('dark-theme')) return 'dark';
+    return window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+  }
+
+  function findThemeSelectProps(rowEl) {
+    let fiber = getFiber(rowEl);
+    let depth = 0;
+    while (fiber && depth < 14) {
+      const props = fiber.memoizedProps;
+      if (
+        props &&
+        props.symbol === 'contrast' &&
+        Array.isArray(props.options) &&
+        props.options.some((opt) => opt.value === 'system')
+      ) {
+        return props;
+      }
+      fiber = fiber.return;
+      depth += 1;
+    }
+    return null;
+  }
+
+  function findNativeThemeRow() {
+    const items = document.querySelectorAll('.Preferences .axo-item-root');
+    for (const item of items) {
+      if (item.classList.contains('ctp-theme-nav-row')) continue;
+      const props = findThemeSelectProps(item);
+      if (props) return { rowEl: item, props };
+    }
+    return null;
+  }
+
+  function getSignalThemeSetting() {
+    const found = findNativeThemeRow();
+    if (found?.props?.value) return found.props.value;
+    try {
+      const stateTheme = window.reduxStore?.getState?.()?.user?.theme;
+      if (stateTheme === 'light' || stateTheme === 'dark') {
+        return stateTheme;
+      }
+    } catch (_err) {}
+    return 'system';
+  }
+
+  async function setSignalThemeSetting(nextValue) {
+    const found = findNativeThemeRow();
+    if (found && typeof found.props?.onValueChange === 'function') {
+      found.props.onValueChange(nextValue);
+      return;
+    }
+    try {
+      if (typeof window.Events?.setThemeSetting === 'function') {
+        await window.Events.setThemeSetting(nextValue);
+      }
+      if (window.reduxActions?.user?.userChanged) {
+        const effective =
+          nextValue === 'system' ? getActiveDisplayMode() : nextValue;
+        window.reduxActions.user.userChanged({ theme: effective });
+      }
+    } catch (_err) {}
+  }
+
+  let themeEditorMode = null;
+  let themeExpandedKey = null;
+
+  function buildPresetColors(
+    base,
+    mantle,
+    crust,
+    surface0,
+    text,
+    subtext0,
+    border,
+    accent,
+    navActive,
+    sidebarTitle,
+    incomingBubble,
+    reactions,
+    pinned
+  ) {
+    return {
+      base,
+      mantle,
+      crust,
+      surface0,
+      text,
+      subtext0,
+      border,
+      accent,
+      navActive,
+      sidebarTitle,
+      incomingBubble,
+      reactions,
+      pinned,
+    };
+  }
+
+  const THEME_PRESETS = {
+    dark: [
+      {
+        id: 'mocha',
+        name: 'Catppuccin Mocha',
+        tag: 'Default',
+        colors: {},
+      },
+      {
+        id: 'macchiato',
+        name: 'Catppuccin Macchiato',
+        tag: 'Catppuccin',
+        colors: buildPresetColors(
+          '#24273a',
+          '#1e2030',
+          '#181926',
+          '#363a4f',
+          '#cad3f5',
+          '#a5adcb',
+          '#939ab7',
+          '#8bd5ca',
+          '#c6a0f6',
+          '#b7bdf8',
+          '#363a4f',
+          '#f5bde6',
+          '#f5a97f'
+        ),
+      },
+      {
+        id: 'frappe',
+        name: 'Catppuccin Frappé',
+        tag: 'Catppuccin',
+        colors: buildPresetColors(
+          '#303446',
+          '#292c3c',
+          '#232634',
+          '#414559',
+          '#c6d0f5',
+          '#a5adce',
+          '#949cbb',
+          '#81c8be',
+          '#ca9ee6',
+          '#babbf1',
+          '#414559',
+          '#f4b8e4',
+          '#ef9f76'
+        ),
+      },
+      {
+        id: 'signal-dark',
+        name: 'Signal Default',
+        tag: 'Shipped',
+        colors: buildPresetColors(
+          '#191919',
+          '#1e1e1e',
+          '#141414',
+          '#2c2c2c',
+          '#e9e9e9',
+          '#a0a0a0',
+          '#8a8a8a',
+          '#3b45fd',
+          '#6191f3',
+          '#e9e9e9',
+          '#323232',
+          '#6191f3',
+          '#6191f3'
+        ),
+      },
+      {
+        id: 'adwaita-dark',
+        name: 'Adwaita Dark',
+        tag: 'GNOME',
+        colors: buildPresetColors(
+          '#1e1e1e',
+          '#242424',
+          '#181818',
+          '#303030',
+          '#ffffff',
+          '#9a9996',
+          '#77767b',
+          '#3584e4',
+          '#62a0ea',
+          '#99c1f1',
+          '#303030',
+          '#dc8add',
+          '#ffa348'
+        ),
+      },
+      {
+        id: 'nord',
+        name: 'Nord',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#2e3440',
+          '#272c36',
+          '#21252d',
+          '#3b4252',
+          '#eceff4',
+          '#d8dee9',
+          '#4c566a',
+          '#88c0d0',
+          '#81a1c1',
+          '#8fbcbb',
+          '#3b4252',
+          '#b48ead',
+          '#d08770'
+        ),
+      },
+      {
+        id: 'dracula',
+        name: 'Dracula',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#282a36',
+          '#21222c',
+          '#191a21',
+          '#44475a',
+          '#f8f8f2',
+          '#a6adc8',
+          '#6272a4',
+          '#bd93f9',
+          '#ff79c6',
+          '#8be9fd',
+          '#44475a',
+          '#ff79c6',
+          '#ffb86c'
+        ),
+      },
+      {
+        id: 'tokyo-night',
+        name: 'Tokyo Night',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#1a1b26',
+          '#16161e',
+          '#13141c',
+          '#292e42',
+          '#c0caf5',
+          '#9aa5ce',
+          '#565f89',
+          '#7aa2f7',
+          '#bb9af7',
+          '#7dcfff',
+          '#292e42',
+          '#f7768e',
+          '#ff9e64'
+        ),
+      },
+      {
+        id: 'gruvbox-dark',
+        name: 'Gruvbox Dark',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#282828',
+          '#1d2021',
+          '#161819',
+          '#3c3836',
+          '#ebdbb2',
+          '#bdae93',
+          '#7c6f64',
+          '#83a598',
+          '#d3869b',
+          '#fabd2f',
+          '#3c3836',
+          '#d3869b',
+          '#fe8019'
+        ),
+      },
+      {
+        id: 'rose-pine',
+        name: 'Rosé Pine',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#191724',
+          '#1f1d2e',
+          '#14121d',
+          '#26233a',
+          '#e0def4',
+          '#908caa',
+          '#6e6a86',
+          '#9ccfd8',
+          '#c4a7e7',
+          '#ebbcba',
+          '#26233a',
+          '#eb6f92',
+          '#f6c177'
+        ),
+      },
+      {
+        id: 'kanagawa',
+        name: 'Kanagawa',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#1f1f28',
+          '#181820',
+          '#16161d',
+          '#2a2a37',
+          '#dcd7ba',
+          '#a6a69c',
+          '#54546d',
+          '#7e9cd8',
+          '#957fb8',
+          '#7fb4ca',
+          '#2a2a37',
+          '#d27e99',
+          '#ffa066'
+        ),
+      },
+      {
+        id: 'one-dark',
+        name: 'One Dark',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#282c34',
+          '#21252b',
+          '#1b1e23',
+          '#353b45',
+          '#abb2bf',
+          '#828997',
+          '#5c6370',
+          '#61afef',
+          '#c678dd',
+          '#56b6c2',
+          '#353b45',
+          '#e06c75',
+          '#d19a66'
+        ),
+      },
+    ],
+    light: [
+      {
+        id: 'latte',
+        name: 'Catppuccin Latte',
+        tag: 'Default',
+        colors: {},
+      },
+      {
+        id: 'signal-light',
+        name: 'Signal Default',
+        tag: 'Shipped',
+        colors: buildPresetColors(
+          '#fafafa',
+          '#f5f5f5',
+          '#f0f0f0',
+          '#e6e6e6',
+          '#1b1b1b',
+          '#5e5e5e',
+          '#6b6b6b',
+          '#3b45fd',
+          '#3b45fd',
+          '#1b1b1b',
+          '#ebebeb',
+          '#3b45fd',
+          '#3b45fd'
+        ),
+      },
+      {
+        id: 'adwaita-light',
+        name: 'Adwaita Light',
+        tag: 'GNOME',
+        colors: buildPresetColors(
+          '#fafafa',
+          '#f2f2f2',
+          '#e6e6e6',
+          '#dfdfdf',
+          '#2e3436',
+          '#5e5c64',
+          '#77767b',
+          '#1c71d8',
+          '#3584e4',
+          '#1c71d8',
+          '#e6e6e6',
+          '#9141ac',
+          '#e66100'
+        ),
+      },
+      {
+        id: 'rose-pine-dawn',
+        name: 'Rosé Pine Dawn',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#faf4ed',
+          '#fffaf3',
+          '#f2e9e1',
+          '#dfdad9',
+          '#575279',
+          '#797593',
+          '#9893a5',
+          '#286983',
+          '#907aa9',
+          '#d7827e',
+          '#f2e9e1',
+          '#b4637a',
+          '#ea9d34'
+        ),
+      },
+      {
+        id: 'nord-light',
+        name: 'Nord Light',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#eceff4',
+          '#e5e9f0',
+          '#d8dee9',
+          '#cfd6e3',
+          '#2e3440',
+          '#4c566a',
+          '#6b778f',
+          '#5e81ac',
+          '#81a1c1',
+          '#5e81ac',
+          '#d8dee9',
+          '#b48ead',
+          '#d08770'
+        ),
+      },
+      {
+        id: 'tokyo-night-day',
+        name: 'Tokyo Night Day',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#e1e2e7',
+          '#d5d6db',
+          '#c8c9d0',
+          '#c4c8da',
+          '#3760bf',
+          '#6172b0',
+          '#848cb5',
+          '#2e7de9',
+          '#7847bd',
+          '#007197',
+          '#d0d3df',
+          '#f52a65',
+          '#b15c00'
+        ),
+      },
+      {
+        id: 'gruvbox-light',
+        name: 'Gruvbox Light',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#fbf1c7',
+          '#f2e5bc',
+          '#ebdbb2',
+          '#d5c4a1',
+          '#3c3836',
+          '#665c54',
+          '#928374',
+          '#076678',
+          '#8f3f71',
+          '#b57614',
+          '#ebdbb2',
+          '#8f3f71',
+          '#af3a03'
+        ),
+      },
+      {
+        id: 'solarized-light',
+        name: 'Solarized Light',
+        tag: 'Community',
+        colors: buildPresetColors(
+          '#fdf6e3',
+          '#eee8d5',
+          '#e4ddc8',
+          '#dfd8c3',
+          '#586e75',
+          '#839496',
+          '#93a1a1',
+          '#2aa198',
+          '#6c71c4',
+          '#268bd2',
+          '#eee8d5',
+          '#d33682',
+          '#cb4b16'
+        ),
+      },
+    ],
+  };
+
+  const CATPPUCCIN_HEX_TO_NAME = {
+    // Latte
+    '#dc8a78': { name: 'Rosewater', flavor: 'Latte' },
+    '#dd7878': { name: 'Flamingo', flavor: 'Latte' },
+    '#ea76cb': { name: 'Pink', flavor: 'Latte' },
+    '#8839ef': { name: 'Mauve', flavor: 'Latte' },
+    '#d20f39': { name: 'Red', flavor: 'Latte' },
+    '#e64553': { name: 'Maroon', flavor: 'Latte' },
+    '#fe640b': { name: 'Peach', flavor: 'Latte' },
+    '#df8e1d': { name: 'Yellow', flavor: 'Latte' },
+    '#40a02b': { name: 'Green', flavor: 'Latte' },
+    '#179299': { name: 'Teal', flavor: 'Latte' },
+    '#04a5e5': { name: 'Sky', flavor: 'Latte' },
+    '#209fb5': { name: 'Sapphire', flavor: 'Latte' },
+    '#1e66f5': { name: 'Blue', flavor: 'Latte' },
+    '#7287fd': { name: 'Lavender', flavor: 'Latte' },
+    '#4c4f69': { name: 'Text', flavor: 'Latte' },
+    '#5c5f77': { name: 'Subtext 1', flavor: 'Latte' },
+    '#6c6f85': { name: 'Subtext 0', flavor: 'Latte' },
+    '#7c7f93': { name: 'Overlay 2', flavor: 'Latte' },
+    '#8c8fa1': { name: 'Overlay 1', flavor: 'Latte' },
+    '#9ca0b0': { name: 'Overlay 0', flavor: 'Latte' },
+    '#acb0be': { name: 'Surface 2', flavor: 'Latte' },
+    '#bcc0cc': { name: 'Surface 1', flavor: 'Latte' },
+    '#ccd0da': { name: 'Surface 0', flavor: 'Latte' },
+    '#eff1f5': { name: 'Base', flavor: 'Latte' },
+    '#e6e9ef': { name: 'Mantle', flavor: 'Latte' },
+    '#dce0e8': { name: 'Crust', flavor: 'Latte' },
+    // Frappé
+    '#f2d5cf': { name: 'Rosewater', flavor: 'Frappé' },
+    '#eebebe': { name: 'Flamingo', flavor: 'Frappé' },
+    '#f4b8e4': { name: 'Pink', flavor: 'Frappé' },
+    '#ca9ee6': { name: 'Mauve', flavor: 'Frappé' },
+    '#e78284': { name: 'Red', flavor: 'Frappé' },
+    '#ea999c': { name: 'Maroon', flavor: 'Frappé' },
+    '#ef9f76': { name: 'Peach', flavor: 'Frappé' },
+    '#e5c890': { name: 'Yellow', flavor: 'Frappé' },
+    '#a6d189': { name: 'Green', flavor: 'Frappé' },
+    '#81c8be': { name: 'Teal', flavor: 'Frappé' },
+    '#99d1db': { name: 'Sky', flavor: 'Frappé' },
+    '#85c1dc': { name: 'Sapphire', flavor: 'Frappé' },
+    '#8caaee': { name: 'Blue', flavor: 'Frappé' },
+    '#babbf1': { name: 'Lavender', flavor: 'Frappé' },
+    '#c6d0f5': { name: 'Text', flavor: 'Frappé' },
+    '#b5bfe2': { name: 'Subtext 1', flavor: 'Frappé' },
+    '#a5adce': { name: 'Subtext 0', flavor: 'Frappé' },
+    '#949cbb': { name: 'Overlay 2', flavor: 'Frappé' },
+    '#838ba7': { name: 'Overlay 1', flavor: 'Frappé' },
+    '#737994': { name: 'Overlay 0', flavor: 'Frappé' },
+    '#626880': { name: 'Surface 2', flavor: 'Frappé' },
+    '#51576d': { name: 'Surface 1', flavor: 'Frappé' },
+    '#414559': { name: 'Surface 0', flavor: 'Frappé' },
+    '#303446': { name: 'Base', flavor: 'Frappé' },
+    '#292c3c': { name: 'Mantle', flavor: 'Frappé' },
+    '#232634': { name: 'Crust', flavor: 'Frappé' },
+    // Macchiato
+    '#f4dbd6': { name: 'Rosewater', flavor: 'Macchiato' },
+    '#f0c6c6': { name: 'Flamingo', flavor: 'Macchiato' },
+    '#f5bde6': { name: 'Pink', flavor: 'Macchiato' },
+    '#c6a0f6': { name: 'Mauve', flavor: 'Macchiato' },
+    '#ed8796': { name: 'Red', flavor: 'Macchiato' },
+    '#ee99a0': { name: 'Maroon', flavor: 'Macchiato' },
+    '#f5a97f': { name: 'Peach', flavor: 'Macchiato' },
+    '#eed49f': { name: 'Yellow', flavor: 'Macchiato' },
+    '#a6da95': { name: 'Green', flavor: 'Macchiato' },
+    '#8bd5ca': { name: 'Teal', flavor: 'Macchiato' },
+    '#91d7e3': { name: 'Sky', flavor: 'Macchiato' },
+    '#7dc4e4': { name: 'Sapphire', flavor: 'Macchiato' },
+    '#8aadf4': { name: 'Blue', flavor: 'Macchiato' },
+    '#b7bdf8': { name: 'Lavender', flavor: 'Macchiato' },
+    '#cad3f5': { name: 'Text', flavor: 'Macchiato' },
+    '#b8c0e0': { name: 'Subtext 1', flavor: 'Macchiato' },
+    '#a5adcb': { name: 'Subtext 0', flavor: 'Macchiato' },
+    '#939ab7': { name: 'Overlay 2', flavor: 'Macchiato' },
+    '#8087a2': { name: 'Overlay 1', flavor: 'Macchiato' },
+    '#6e738d': { name: 'Overlay 0', flavor: 'Macchiato' },
+    '#5b6078': { name: 'Surface 2', flavor: 'Macchiato' },
+    '#494d64': { name: 'Surface 1', flavor: 'Macchiato' },
+    '#363a4f': { name: 'Surface 0', flavor: 'Macchiato' },
+    '#24273a': { name: 'Base', flavor: 'Macchiato' },
+    '#1e2030': { name: 'Mantle', flavor: 'Macchiato' },
+    '#181926': { name: 'Crust', flavor: 'Macchiato' },
+    // Mocha
+    '#f5e0dc': { name: 'Rosewater', flavor: 'Mocha' },
+    '#f2cdcd': { name: 'Flamingo', flavor: 'Mocha' },
+    '#f5c2e7': { name: 'Pink', flavor: 'Mocha' },
+    '#cba6f7': { name: 'Mauve', flavor: 'Mocha' },
+    '#f38ba8': { name: 'Red', flavor: 'Mocha' },
+    '#eba0ac': { name: 'Maroon', flavor: 'Mocha' },
+    '#fab387': { name: 'Peach', flavor: 'Mocha' },
+    '#f9e2af': { name: 'Yellow', flavor: 'Mocha' },
+    '#a6e3a1': { name: 'Green', flavor: 'Mocha' },
+    '#94e2d5': { name: 'Teal', flavor: 'Mocha' },
+    '#89dceb': { name: 'Sky', flavor: 'Mocha' },
+    '#74c7ec': { name: 'Sapphire', flavor: 'Mocha' },
+    '#89b4fa': { name: 'Blue', flavor: 'Mocha' },
+    '#b4befe': { name: 'Lavender', flavor: 'Mocha' },
+    '#cdd6f4': { name: 'Text', flavor: 'Mocha' },
+    '#bac2de': { name: 'Subtext 1', flavor: 'Mocha' },
+    '#a6adc8': { name: 'Subtext 0', flavor: 'Mocha' },
+    '#9399b2': { name: 'Overlay 2', flavor: 'Mocha' },
+    '#7f849c': { name: 'Overlay 1', flavor: 'Mocha' },
+    '#6c7086': { name: 'Overlay 0', flavor: 'Mocha' },
+    '#585b70': { name: 'Surface 2', flavor: 'Mocha' },
+    '#45475a': { name: 'Surface 1', flavor: 'Mocha' },
+    '#313244': { name: 'Surface 0', flavor: 'Mocha' },
+    '#1e1e2e': { name: 'Base', flavor: 'Mocha' },
+    '#181825': { name: 'Mantle', flavor: 'Mocha' },
+    '#11111b': { name: 'Crust', flavor: 'Mocha' },
+  };
+
+  function getCatppuccinColorInfo(hex) {
+    if (typeof hex !== 'string') return null;
+    return CATPPUCCIN_HEX_TO_NAME[hex.toLowerCase()] || null;
+  }
+
+  function updateColorBadge(badgeEl, hex) {
+    if (!badgeEl) return;
+    const info = getCatppuccinColorInfo(hex);
+    if (info) {
+      badgeEl.textContent = info.name;
+      badgeEl.title = `${info.flavor} ${info.name} (${hex.toUpperCase()})`;
+      badgeEl.classList.remove('ctp-theme-item__hex--hex');
+    } else {
+      badgeEl.textContent = hex.toUpperCase();
+      badgeEl.title = `Custom color (${hex.toUpperCase()})`;
+      badgeEl.classList.add('ctp-theme-item__hex--hex');
+    }
+  }
+
+  function getEffectiveComponentHex(cfg, mode, item) {
+    return cfg?.[mode]?.[item.key] || item.defaults[mode];
+  }
+
+  function getPresetComponentHex(preset, mode, item) {
+    return preset?.colors?.[item.key] || item.defaults[mode];
+  }
+
+  function findMatchingThemePreset(cfg, mode) {
+    const presets = THEME_PRESETS[mode] || [];
+    const allItems = THEME_COMPONENT_GROUPS.flatMap((g) => g.items);
+    return (
+      presets.find((preset) =>
+        allItems.every(
+          (item) => getEffectiveComponentHex(cfg, mode, item) === getPresetComponentHex(preset, mode, item)
+        )
+      ) || null
+    );
+  }
+
+  function applyThemePreset(mode, preset) {
+    const nextCfg = loadThemeConfig();
+    nextCfg[mode] = preset?.colors ? { ...preset.colors } : {};
+    saveThemeConfig(nextCfg);
+    applyCustomThemeOverrides();
+    const navRow = document.querySelector('.ctp-theme-nav-row');
+    if (navRow) updateThemeNavRowSummary(navRow);
+  }
+
+  function updateThemeNavRowSummary(navRow) {
+    if (!navRow) return;
+    const setting = getSignalThemeSetting();
+    const activeMode = getActiveDisplayMode();
+    const cfg = loadThemeConfig();
+    const activeCount = Object.keys(cfg[activeMode] || {}).length;
+    const matchedPreset = findMatchingThemePreset(cfg, activeMode);
+
+    const syncLabel = setting === 'system' ? 'System' : 'Manual';
+    const schemeLabel = matchedPreset
+      ? matchedPreset.name
+      : `${activeMode === 'dark' ? 'Dark' : 'Light'} \u00b7 ${activeCount} custom`;
+    const summary = `${syncLabel} \u00b7 ${schemeLabel}`;
+
+    const valEl = navRow.querySelector('.ctp-theme-nav-row__value');
+    if (valEl && valEl.textContent !== summary) {
+      valEl.textContent = summary;
+    }
+
+    const dots = navRow.querySelectorAll('.ctp-theme-nav-row__dot');
+    const previewKeys = ['base', 'mantle', 'accent'];
+    const allItems = THEME_COMPONENT_GROUPS.flatMap((g) => g.items);
+    previewKeys.forEach((k, idx) => {
+      const dot = dots[idx];
+      const item = allItems.find((i) => i.key === k);
+      if (dot && item) {
+        dot.style.backgroundColor = getEffectiveComponentHex(cfg, activeMode, item);
+      }
+    });
+  }
+
+  function closeThemePage(animateBack = true) {
+    const root = getSettingsRoot();
+    if (!root) return;
+    const page = root.querySelector(':scope > .ctp-theme-page');
+    root.classList.remove('ctp-theme-page-open');
+
+    if (page) {
+      if (animateBack && !prefersReducedMotion()) {
+        const ghost = page.cloneNode(true);
+        stripIdsAndMuteMedia(ghost);
+        ghost.classList.remove('ctp-settings-in-forward');
+        ghost.classList.add('ctp-settings-exit-ghost', 'ctp-settings-out-back');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.setAttribute('inert', '');
+        ghost.style.top = '0';
+        ghost.style.inset = '0';
+        page.remove();
+        root.appendChild(ghost);
+        setTimeout(() => ghost.remove(), 210);
+      } else {
+        page.remove();
+      }
+    }
+
+    if (animateBack && !prefersReducedMotion()) {
+      const parts = getSettingsParts(root);
+      if (parts.bodyEl) {
+        parts.bodyEl.classList.remove(...SETTINGS_IN_CLASSES);
+        void parts.bodyEl.offsetWidth;
+        parts.bodyEl.classList.add('ctp-settings-in-back');
+      }
+      if (parts.headerEl) {
+        parts.headerEl.classList.remove(...SETTINGS_IN_CLASSES);
+        void parts.headerEl.offsetWidth;
+        parts.headerEl.classList.add('ctp-settings-in-back');
+      }
+    }
+    syncThemeSettingsEntry();
+  }
+
+  function createContrastSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24',
+      width: '20',
+      height: '20',
+      fill: 'none',
+      class: 'ctp-theme-icon',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('circle', { cx: '12', cy: '12', r: '9', stroke: 'currentColor', 'stroke-width': '1.8' }),
+      svgEl('path', { d: 'M12 3a9 9 0 0 0 0 18V3z', fill: 'currentColor' })
+    );
+    return svg;
+  }
+
+  function createBackArrowSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24',
+      width: '18',
+      height: '18',
+      fill: 'none',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('path', {
+        d: 'M15 18l-6-6 6-6',
+        stroke: 'currentColor',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      })
+    );
+    return svg;
+  }
+
+  function createChevronRightSvg() {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 16 16',
+      width: '14',
+      height: '14',
+      fill: 'none',
+      'aria-hidden': 'true',
+    });
+    svg.append(
+      svgEl('path', {
+        d: 'M6 3.5L10.5 8L6 12.5',
+        stroke: 'currentColor',
+        'stroke-width': '1.6',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      })
+    );
+    return svg;
+  }
+
+  function renderThemePageContents(pageEl) {
+    const cfg = loadThemeConfig();
+    const signalSetting = getSignalThemeSetting();
+    const systemSync = signalSetting === 'system';
+    const activeDisplayMode = getActiveDisplayMode();
+    if (!themeEditorMode) {
+      themeEditorMode = activeDisplayMode;
+    }
+    const mode = themeEditorMode;
+    const modeOverrides = cfg[mode] || {};
+    const overrideCount = Object.keys(modeOverrides).length;
+
+    const header = document.createElement('header');
+    header.className = 'ctp-theme-page__header';
+
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'ctp-theme-page__back';
+    backBtn.setAttribute('aria-label', 'Back to Appearance');
+    backBtn.appendChild(createBackArrowSvg());
+    backBtn.addEventListener('click', () => closeThemePage(true));
+
+    const title = document.createElement('h1');
+    title.className = 'ctp-theme-page__title';
+    title.textContent = 'Theme';
+
+    const activePreset = findMatchingThemePreset(cfg, mode);
+    const activeDisplayPreset = findMatchingThemePreset(cfg, activeDisplayMode);
+    const activeDisplayLabel = activeDisplayPreset
+      ? activeDisplayPreset.name
+      : activeDisplayMode === 'dark'
+        ? 'Custom Dark'
+        : 'Custom Light';
+
+    const resetModeBtn = document.createElement('button');
+    resetModeBtn.type = 'button';
+    resetModeBtn.className = 'ctp-theme-page__reset-btn';
+    resetModeBtn.textContent = `Reset ${mode === 'dark' ? 'Dark' : 'Light'}`;
+    resetModeBtn.hidden = overrideCount === 0;
+    resetModeBtn.addEventListener('click', () => {
+      const nextCfg = loadThemeConfig();
+      nextCfg[mode] = {};
+      saveThemeConfig(nextCfg);
+      applyCustomThemeOverrides();
+      const navRow = document.querySelector('.ctp-theme-nav-row');
+      if (navRow) updateThemeNavRowSummary(navRow);
+      renderThemePageContents(pageEl);
+    });
+
+    header.append(backBtn, title, resetModeBtn);
+
+    const scroll = document.createElement('main');
+    scroll.className = 'ctp-theme-page__scroll';
+
+    const inner = document.createElement('div');
+    inner.className = 'ctp-theme-page__inner';
+
+    // 1. System Sync & Palette Mode Card
+    const syncCard = document.createElement('section');
+    syncCard.className = 'ctp-theme-card';
+
+    const syncRow = document.createElement('div');
+    syncRow.className = 'ctp-theme-sync-row';
+
+    const syncText = document.createElement('div');
+    syncText.className = 'ctp-theme-sync-row__text';
+
+    const syncTitle = document.createElement('div');
+    syncTitle.className = 'ctp-theme-sync-row__title';
+    syncTitle.textContent = 'Sync with system theme';
+
+    const syncDesc = document.createElement('div');
+    syncDesc.className = 'ctp-theme-sync-row__desc';
+    syncDesc.textContent = systemSync
+      ? `Following OS preference (${activeDisplayLabel})`
+      : `Manual mode (${activeDisplayLabel})`;
+
+    syncText.append(syncTitle, syncDesc);
+
+    const switchBtn = document.createElement('button');
+    switchBtn.type = 'button';
+    switchBtn.role = 'switch';
+    switchBtn.setAttribute('aria-checked', String(systemSync));
+    switchBtn.setAttribute('aria-label', 'Sync with system theme');
+    switchBtn.className = `ctp-theme-switch${systemSync ? ' ctp-theme-switch--checked' : ''}`;
+    const thumb = document.createElement('span');
+    thumb.className = 'ctp-theme-switch__thumb';
+    switchBtn.appendChild(thumb);
+
+    switchBtn.addEventListener('click', async () => {
+      const nextSetting = systemSync ? activeDisplayMode : 'system';
+      await setSignalThemeSetting(nextSetting);
+      setTimeout(() => {
+        if (nextSetting === 'system') {
+          themeEditorMode = getActiveDisplayMode();
+        }
+        renderThemePageContents(pageEl);
+      }, 40);
+    });
+
+    syncRow.append(syncText, switchBtn);
+
+    // Mode / Palette selector
+    const modeRow = document.createElement('div');
+    modeRow.className = 'ctp-theme-mode-row';
+
+    const modeLabel = document.createElement('div');
+    modeLabel.className = 'ctp-theme-mode-row__label';
+    modeLabel.textContent = systemSync ? 'Editing Mode' : 'Active Mode';
+
+    const segmented = document.createElement('div');
+    segmented.className = 'ctp-theme-segmented';
+
+    [
+      { id: 'light', name: 'Light' },
+      { id: 'dark', name: 'Dark' },
+    ].forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSelected = mode === opt.id;
+      const isLive = activeDisplayMode === opt.id;
+      btn.className = `ctp-theme-segmented__btn${isSelected ? ' ctp-theme-segmented__btn--selected' : ''}`;
+      btn.textContent = opt.name;
+      if (systemSync && isLive) {
+        const badge = document.createElement('span');
+        badge.className = 'ctp-theme-live-pill';
+        badge.textContent = 'Active';
+        btn.appendChild(badge);
+      }
+      btn.addEventListener('click', async () => {
+        themeEditorMode = opt.id;
+        if (!systemSync) {
+          await setSignalThemeSetting(opt.id);
+        }
+        setTimeout(() => renderThemePageContents(pageEl), 40);
+      });
+      segmented.appendChild(btn);
+    });
+
+    modeRow.append(modeLabel, segmented);
+    syncCard.append(syncRow, modeRow);
+    inner.appendChild(syncCard);
+
+    // 2. One-Click Color Scheme Presets
+    const presetsSection = document.createElement('section');
+    presetsSection.className = 'ctp-theme-group';
+
+    const presetsTitle = document.createElement('h2');
+    presetsTitle.className = 'ctp-theme-group__title';
+    presetsTitle.textContent = `${mode === 'dark' ? 'Dark' : 'Light'} Color Schemes`;
+    presetsSection.appendChild(presetsTitle);
+
+    const presetsGrid = document.createElement('div');
+    presetsGrid.className = 'ctp-theme-presets-grid';
+
+    const allItems = THEME_COMPONENT_GROUPS.flatMap((g) => g.items);
+    const byKey = new Map(allItems.map((it) => [it.key, it]));
+
+    (THEME_PRESETS[mode] || []).forEach((preset) => {
+      const isSelected = activePreset?.id === preset.id;
+      const cardBtn = document.createElement('button');
+      cardBtn.type = 'button';
+      cardBtn.className = `ctp-theme-scheme-card${isSelected ? ' ctp-theme-scheme-card--selected' : ''}`;
+      cardBtn.setAttribute('aria-pressed', String(isSelected));
+
+      const bar = document.createElement('div');
+      bar.className = 'ctp-theme-scheme-card__bar';
+      ['base', 'mantle', 'accent', 'navActive'].forEach((k) => {
+        const strip = document.createElement('span');
+        strip.className = 'ctp-theme-scheme-card__chip';
+        strip.style.backgroundColor = getPresetComponentHex(preset, mode, byKey.get(k));
+        bar.appendChild(strip);
+      });
+
+      const meta = document.createElement('div');
+      meta.className = 'ctp-theme-scheme-card__meta';
+
+      const pName = document.createElement('span');
+      pName.className = 'ctp-theme-scheme-card__name';
+      pName.textContent = preset.name;
+
+      const pTag = document.createElement('span');
+      pTag.className = 'ctp-theme-scheme-card__tag';
+      pTag.textContent = preset.tag;
+
+      meta.append(pName, pTag);
+      cardBtn.append(bar, meta);
+      cardBtn.addEventListener('click', () => {
+        applyThemePreset(mode, preset);
+        renderThemePageContents(pageEl);
+      });
+      presetsGrid.appendChild(cardBtn);
+    });
+
+    presetsSection.appendChild(presetsGrid);
+    inner.appendChild(presetsSection);
+
+    // 2. Component Color Groups
+    const paletteSwatches = CTP_PALETTES[mode];
+
+    THEME_COMPONENT_GROUPS.forEach((group) => {
+      const section = document.createElement('section');
+      section.className = 'ctp-theme-group';
+
+      const groupTitle = document.createElement('h2');
+      groupTitle.className = 'ctp-theme-group__title';
+      groupTitle.textContent = group.title;
+      section.appendChild(groupTitle);
+
+      const list = document.createElement('div');
+      list.className = 'ctp-theme-card ctp-theme-list';
+
+      group.items.forEach((item) => {
+        const currentHex = getEffectiveComponentHex(cfg, mode, item);
+        const isOverridden = Boolean(modeOverrides[item.key]);
+        const isExpanded = themeExpandedKey === item.key;
+
+        const entry = document.createElement('div');
+        entry.className = `ctp-theme-item${isExpanded ? ' ctp-theme-item--expanded' : ''}`;
+
+        const rowBtn = document.createElement('button');
+        rowBtn.type = 'button';
+        rowBtn.className = 'ctp-theme-item__row';
+        rowBtn.setAttribute('aria-expanded', String(isExpanded));
+
+        const swatch = document.createElement('span');
+        swatch.className = 'ctp-theme-item__swatch';
+        swatch.style.backgroundColor = currentHex;
+
+        const info = document.createElement('span');
+        info.className = 'ctp-theme-item__info';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'ctp-theme-item__name';
+        nameEl.textContent = item.label;
+        const descEl = document.createElement('span');
+        descEl.className = 'ctp-theme-item__desc';
+        descEl.textContent = item.desc;
+        info.append(nameEl, descEl);
+
+        const right = document.createElement('span');
+        right.className = 'ctp-theme-item__right';
+
+        const hexTag = document.createElement('span');
+        hexTag.className = 'ctp-theme-item__hex';
+        updateColorBadge(hexTag, currentHex);
+
+        const chev = document.createElement('span');
+        chev.className = 'ctp-theme-item__chevron';
+        chev.appendChild(createChevronRightSvg());
+
+        right.append(hexTag, chev);
+        rowBtn.append(swatch, info, right);
+        rowBtn.addEventListener('click', () => {
+          themeExpandedKey = isExpanded ? null : item.key;
+          renderThemePageContents(pageEl);
+        });
+
+        entry.appendChild(rowBtn);
+
+        if (isExpanded) {
+          const drawer = document.createElement('div');
+          drawer.className = 'ctp-theme-drawer';
+
+          const applyColor = (newHex, refreshFull = true) => {
+            const norm = normalizeHex(newHex);
+            if (!norm) return;
+            const nextCfg = loadThemeConfig();
+            if (norm === item.defaults[mode]) {
+              delete nextCfg[mode][item.key];
+            } else {
+              nextCfg[mode][item.key] = norm;
+            }
+            saveThemeConfig(nextCfg);
+            applyCustomThemeOverrides();
+            const navRow = document.querySelector('.ctp-theme-nav-row');
+            if (navRow) updateThemeNavRowSummary(navRow);
+
+            if (refreshFull) {
+              renderThemePageContents(pageEl);
+            } else {
+              swatch.style.backgroundColor = norm;
+              updateColorBadge(hexTag, norm);
+              const nowCustom = norm !== item.defaults[mode];
+              resetModeBtn.hidden = Object.keys(nextCfg[mode] || {}).length === 0;
+              itemResetBtn.hidden = !nowCustom;
+              drawer.querySelectorAll('.ctp-theme-preset-swatch').forEach((btn) => {
+                const active = btn.dataset.hex === norm;
+                btn.classList.toggle('ctp-theme-preset-swatch--selected', active);
+                btn.setAttribute('aria-pressed', String(active));
+              });
+            }
+          };
+
+          // Catppuccin presets section
+          const presetHead = document.createElement('div');
+          presetHead.className = 'ctp-theme-drawer__label';
+          presetHead.textContent = `Catppuccin ${mode === 'dark' ? 'Mocha' : 'Latte'} Presets`;
+
+          const presetGrid = document.createElement('div');
+          presetGrid.className = 'ctp-theme-preset-grid';
+
+          paletteSwatches.forEach((p) => {
+            const pBtn = document.createElement('button');
+            pBtn.type = 'button';
+            pBtn.className = `ctp-theme-preset-swatch${p.hex === currentHex ? ' ctp-theme-preset-swatch--selected' : ''}`;
+            pBtn.dataset.hex = p.hex;
+            pBtn.title = `${p.name} (${p.hex.toUpperCase()})`;
+            pBtn.setAttribute('aria-label', `${p.name} ${p.hex}`);
+            pBtn.setAttribute('aria-pressed', String(p.hex === currentHex));
+            pBtn.style.setProperty('--ctp-preset-hex', p.hex);
+            pBtn.addEventListener('click', () => applyColor(p.hex, true));
+            presetGrid.appendChild(pBtn);
+          });
+
+          // Custom picker + hex entry row
+          const customRow = document.createElement('div');
+          customRow.className = 'ctp-theme-custom-row';
+
+          const customLabel = document.createElement('span');
+          customLabel.className = 'ctp-theme-custom-row__label';
+          customLabel.textContent = 'Custom Hex';
+
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.className = 'ctp-theme-color-input';
+          colorInput.value = currentHex;
+          colorInput.setAttribute('aria-label', `${item.label} color picker`);
+
+          const hexInput = document.createElement('input');
+          hexInput.type = 'text';
+          hexInput.className = 'ctp-theme-hex-input';
+          hexInput.value = currentHex.toUpperCase();
+          hexInput.maxLength = 7;
+          hexInput.spellcheck = false;
+          hexInput.setAttribute('aria-label', `${item.label} hex code`);
+
+          const itemResetBtn = document.createElement('button');
+          itemResetBtn.type = 'button';
+          itemResetBtn.className = 'ctp-bg-action-btn ctp-theme-item-reset';
+          itemResetBtn.textContent = 'Reset';
+          itemResetBtn.hidden = !isOverridden;
+
+          colorInput.addEventListener('input', () => {
+            hexInput.classList.remove('ctp-theme-hex-input--invalid');
+            hexInput.value = colorInput.value.toUpperCase();
+            applyColor(colorInput.value, false);
+          });
+
+          hexInput.addEventListener('input', () => {
+            const norm = normalizeHex(hexInput.value);
+            if (norm) {
+              hexInput.classList.remove('ctp-theme-hex-input--invalid');
+              colorInput.value = norm;
+              applyColor(norm, false);
+            } else {
+              hexInput.classList.add('ctp-theme-hex-input--invalid');
+            }
+          });
+
+          hexInput.addEventListener('blur', () => {
+            const norm = normalizeHex(hexInput.value);
+            if (norm) {
+              hexInput.value = norm.toUpperCase();
+              hexInput.classList.remove('ctp-theme-hex-input--invalid');
+            } else {
+              const latest = getEffectiveComponentHex(loadThemeConfig(), mode, item);
+              hexInput.value = latest.toUpperCase();
+              hexInput.classList.remove('ctp-theme-hex-input--invalid');
+            }
+          });
+
+          itemResetBtn.addEventListener('click', () => {
+            applyColor(item.defaults[mode], true);
+          });
+
+          customRow.append(customLabel, colorInput, hexInput, itemResetBtn);
+          drawer.append(presetHead, presetGrid, customRow);
+          entry.appendChild(drawer);
+        }
+
+        list.appendChild(entry);
+      });
+
+      section.appendChild(list);
+      inner.appendChild(section);
+    });
+
+    scroll.appendChild(inner);
+    pageEl.replaceChildren(header, scroll);
+  }
+
+  function openThemePage() {
+    const root = getSettingsRoot();
+    if (!root) return;
+    themeEditorMode = getActiveDisplayMode();
+
+    let pageEl = root.querySelector(':scope > .ctp-theme-page');
+    if (!pageEl) {
+      pageEl = document.createElement('div');
+      pageEl.className = 'ctp-theme-page';
+      root.appendChild(pageEl);
+    }
+
+    renderThemePageContents(pageEl);
+    root.classList.add('ctp-theme-page-open');
+    if (!prefersReducedMotion()) {
+      pageEl.classList.remove('ctp-settings-in-forward');
+      void pageEl.offsetWidth;
+      pageEl.classList.add('ctp-settings-in-forward');
+    }
+  }
+
+  function syncGlobalChatColorMenuLabel() {
+    const labelText = 'Global Chat Color/Background';
+    const prefs = document.querySelector('.Preferences');
+    if (!prefs) return;
+
+    prefs.querySelectorAll('.axo-item-root:not(.ctp-theme-nav-row)').forEach((item) => {
+      if (!item.querySelector('.ConversationDetails__chat-color')) return;
+      const labelEl = item.querySelector('.axo-item-label-inner') || item.querySelector('.axo-item-label');
+      if (labelEl && labelEl.textContent !== labelText) {
+        labelEl.textContent = labelText;
+      }
+    });
+
+    if (prefs.querySelector('.ChatColorPicker__bubbles')) {
+      const headerEl =
+        prefs.querySelector(':scope > :not(.NavSidebar) > .Preferences__title .Preferences__title--header') ||
+        prefs.querySelector(':scope > :not(.NavSidebar) > header h1');
+      if (headerEl && headerEl.textContent !== labelText) {
+        headerEl.textContent = labelText;
+      }
+    }
+  }
+
+  function syncThemeSettingsEntry() {
+    const root = getSettingsRoot();
+    if (!root) return;
+
+    const nativeFound = findNativeThemeRow();
+    if (!nativeFound) {
+      // If user navigated away from Appearance (e.g., via sidebar), close theme page cleanly
+      if (root.classList.contains('ctp-theme-page-open')) {
+        closeThemePage(false);
+      }
+      return;
+    }
+
+    const { rowEl } = nativeFound;
+    rowEl.classList.add('ctp-replaced-theme-row');
+
+    let navRow = rowEl.parentElement?.querySelector(':scope > .ctp-theme-nav-row');
+    if (!navRow && rowEl.parentElement) {
+      navRow = document.createElement('button');
+      navRow.type = 'button';
+      navRow.className = 'axo-item-root group ctp-theme-nav-row';
+
+      const inner = document.createElement('div');
+      inner.className = 'axo-item-root-inner axo-item-root-secondary ctp-theme-nav-row__inner';
+
+      const leading = document.createElement('div');
+      leading.className = 'axo-item-leading';
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'axo-item-icon';
+      iconWrap.appendChild(createContrastSvg());
+      leading.appendChild(iconWrap);
+
+      const content = document.createElement('div');
+      content.className = 'axo-item-content';
+
+      const label = document.createElement('div');
+      label.className = 'axo-item-label';
+      const labelInner = document.createElement('span');
+      labelInner.className = 'axo-item-label-inner';
+      labelInner.textContent = 'Theme';
+      label.appendChild(labelInner);
+
+      const valueWrap = document.createElement('div');
+      valueWrap.className = 'axo-item-value ctp-theme-nav-row__value';
+
+      const accessory = document.createElement('div');
+      accessory.className = 'axo-item-accessory ctp-theme-nav-row__dots';
+      for (let i = 0; i < 3; i += 1) {
+        const dot = document.createElement('span');
+        dot.className = 'ctp-theme-nav-row__dot';
+        accessory.appendChild(dot);
+      }
+
+      const trailing = document.createElement('div');
+      trailing.className = 'axo-item-trailing';
+      const arrow = document.createElement('span');
+      arrow.className = 'axo-item-arrow ctp-theme-nav-row__arrow';
+      arrow.appendChild(createChevronRightSvg());
+      trailing.appendChild(arrow);
+
+      content.append(label, valueWrap, accessory, trailing);
+      inner.append(leading, content);
+      navRow.appendChild(inner);
+      navRow.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openThemePage();
+      });
+
+      rowEl.insertAdjacentElement('afterend', navRow);
+    }
+
+    if (navRow) {
+      updateThemeNavRowSummary(navRow);
+    }
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      const root = getSettingsRoot();
+      if (root?.classList.contains('ctp-theme-page-open')) {
+        event.stopPropagation();
+        closeThemePage(true);
+      }
+    }
+  });
+
   function handleRemovedNodes(mutations) {
     if (prefersReducedMotion() || !document.body) return;
 
@@ -1865,7 +3948,29 @@
           continue;
         }
 
-        // 0. Settings page switch (capture departing .Preferences__page or main while .Preferences remains open)
+        // 0. Reply compose quote bar exit slide-out
+        if (
+          mutation.target?.classList?.contains('CompositionArea__row--column') &&
+          mutation.target.isConnected &&
+          node.classList.contains('quote-wrapper')
+        ) {
+          const cachedH = quoteHeights?.get(node) || Math.ceil(node.getBoundingClientRect().height) || 56;
+          const clone = node.cloneNode(true);
+          stripIdsAndMuteMedia(clone);
+          clone.removeAttribute('data-ctp-quote-entering');
+          clone.classList.add('ctp-exit-ghost', 'ctp-quote-exit-ghost');
+          clone.setAttribute('aria-hidden', 'true');
+          clone.setAttribute('inert', '');
+          clone.style.pointerEvents = 'none';
+          clone.style.setProperty('--ctp-quote-height', `${cachedH}px`);
+          mutation.target.prepend(clone);
+          setTimeout(() => {
+            clone.remove();
+          }, 165);
+          continue;
+        }
+
+        // 0b. Settings page switch (capture departing .Preferences__page or main while .Preferences remains open)
         if (
           lastSettingsState &&
           mutation.target?.classList?.contains('Preferences') &&
@@ -1968,11 +4073,27 @@
     }
   }
 
+  let reduxSubscribed = false;
+
+  function ensureReduxSubscription() {
+    if (reduxSubscribed) return;
+    if (typeof window.reduxStore?.subscribe === 'function') {
+      reduxSubscribed = true;
+      window.reduxStore.subscribe(() => {
+        scheduleScan();
+      });
+    }
+  }
+
   function scan() {
     try {
+      ensureReduxSubscription();
+      applyCustomThemeOverrides();
+      syncActiveChatColor();
       syncActiveBackground();
       syncBgParallaxScrollers();
       syncComposerClearance();
+      syncQuoteObservers();
       syncTypingAutoScroll();
       syncReactionAvatars();
       document.querySelectorAll('.Inbox__no-conversation-open').forEach((el) => {
@@ -1985,6 +4106,8 @@
       document.querySelectorAll('.Preferences__scroll-area').forEach((el) => {
         injectSettingsNote(el);
       });
+      syncThemeSettingsEntry();
+      syncGlobalChatColorMenuLabel();
       animateSettingsPageIfChanged();
     } catch (_err) {
       // Never allow theme UI hooks to disrupt Signal's UI loop.
@@ -2009,19 +4132,27 @@
   const observer = new MutationObserver((mutations) => {
     try {
       handleRemovedNodes(mutations);
+      handleAddedNodes(mutations);
     } catch (_err) {
       // Never block DOM mutations on animation clones.
     }
     scheduleScan();
   });
 
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
-    scan();
-  } else {
-    window.addEventListener('DOMContentLoaded', () => {
-      observer.observe(document.body, { childList: true, subtree: true });
-      scan();
+  function startObserver() {
+    if (!document.body) return;
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
     });
+    scan();
+  }
+
+  if (document.body) {
+    startObserver();
+  } else {
+    window.addEventListener('DOMContentLoaded', startObserver);
   }
 })();
